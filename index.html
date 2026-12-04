@@ -95,7 +95,7 @@ svg text{font:12px Inter,sans-serif;fill:var(--mute)}
 .hint{display:flex;gap:10px;padding:7px 0;border-top:1px solid var(--line);font-size:14px}.hint:first-of-type{border-top:0}.hint i{font-style:normal;flex:none;width:20px;height:20px;border-radius:50%;display:grid;place-items:center;font-size:12px;font-weight:700;color:#fff;background:var(--hop)}.hint.w i{background:var(--bad)}.hint.i i{background:var(--amber)}
 .qa{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px}.qa a{display:block;padding:16px;border-radius:12px;background:var(--amberbg);color:var(--ink);text-decoration:none;border:1px solid var(--line)}.qa a b{display:block;font:700 17px 'Space Grotesk',sans-serif;margin-bottom:4px}.qa a:hover{border-color:var(--amber)}
 .ev{display:grid;grid-template-columns:110px minmax(0,1fr);gap:10px;padding:7px 0;border-top:1px solid var(--line);font-size:14px}.ev b{white-space:nowrap}
-.toast{position:fixed;bottom:calc(16px + env(safe-area-inset-bottom,0px));left:50%;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:8px 16px;border-radius:8px;font-size:14px;z-index:9}
+.toast{max-width:min(560px,92vw);text-align:center;position:fixed;bottom:calc(16px + env(safe-area-inset-bottom,0px));left:50%;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:8px 16px;border-radius:8px;font-size:14px;z-index:9}
 @media(max-width:600px){table{font-size:13px}td,th{padding:4px 3px}.picture{grid-template-columns:84px minmax(0,1fr)}}
 </style>
 <style>html,body{margin:0}body{padding-bottom:env(safe-area-inset-bottom,0px)}</style>
@@ -206,7 +206,7 @@ function save(col,id){
   const k=col+'/'+id;dirty.add(k);clearTimeout(timers[k]);
   timers[k]=setTimeout(()=>{if(!S[col][id]){dirty.delete(k);return}const body=clone(S[col][id]);body.updated=new Date().toISOString();S[col][id].updated=body.updated;
     if(!db){dirty.delete(k);return}
-    chains[k]=(chains[k]||Promise.resolve()).then(()=>db.doc(k).set(body)).catch(e=>{toast(e.code==='quota_exceeded'?'Speicher voll':'Speichern fehlgeschlagen');console.warn(e)}).finally(()=>{if(!timers[k]||true)dirty.delete(k)});
+    chains[k]=(chains[k]||Promise.resolve()).then(()=>db.doc(k).set(body)).catch(e=>{toast(e.code==='quota_exceeded'?'Speicher voll':'Speichern fehlgeschlagen'+(e&&e.message&&window.SUDHAUS_CONFIG?': '+e.message:''));console.warn(e)}).finally(()=>{if(!timers[k]||true)dirty.delete(k)});
   },500);
 }
 async function remove(col,id){delete S[col][id];if(db){try{await db.doc(col+'/'+id).delete()}catch(e){toast('Löschen fehlgeschlagen')}}}
@@ -376,7 +376,7 @@ function vBatch(){const b=S.batches[param];if(!b)return `<div class="empty">Sud 
   } else if(tab==='brew'){
     const steps=brewSteps(rc,c);
     body=`<div class="grid2"><div class="card"><h3>Brautag</h3>${steps.map((s,i)=>`<label class="step ${b.checks?.['s'+i]?'done':''}" style="color:var(--ink);font-size:15px"><input type="checkbox" data-p="checks.s${i}" ${b.checks?.['s'+i]?'checked':''} onchange="this.parentNode.classList.toggle('done',this.checked)"><span>${s}</span></label>`).join('')}</div>
-     <div style="display:grid;gap:18px;align-content:start"><div class="card"><h3>Kochtimer</h3><div class="timer" id="tmr">${String(c.boil).padStart(2,'0')}:00</div><div class="row" style="margin:10px 0"><button class="pri" onclick="SH.timer('start')" id="tbtn">Start</button><button onclick="SH.timer('reset')">Zurücksetzen</button></div><div id="tnext" class="small"></div></div>
+     <div style="display:grid;gap:18px;align-content:start"><div class="card"><h3>Brauanlage</h3><p class="small mute" style="margin:0 0 8px">Temperaturen und Steuerung eures SmartPID laufen in der SmartPID-App.</p><a class="btn" href="https://mybrew.smartpid.com" style="display:inline-flex;align-items:center;text-decoration:none">SmartPID öffnen (mybrew)</a></div><div class="card"><h3>Kochtimer</h3><div class="timer" id="tmr">${String(c.boil).padStart(2,'0')}:00</div><div class="row" style="margin:10px 0"><button class="pri" onclick="SH.timer('start')" id="tbtn">Start</button><button onclick="SH.timer('reset')">Zurücksetzen</button></div><div id="tnext" class="small"></div></div>
      ${measCard(b,['mashPh','preVol','preP','postP','postVol','og','topUp','fermVol'])}</div></div>`;
     afterFns.push(()=>tickTimer());
   } else if(tab==='ferm'){
@@ -927,7 +927,7 @@ async function boot(){
   const cols=['recipes','batches','equipment','inventory','ingredients','styles','mashProfiles','fermProfiles','waterProfiles'];let got=0;
   const to=setTimeout(()=>{if(!S.ready){S.ready=true;parseHash();toast('Daten noch nicht erreichbar')}},10000);
   cols.forEach(col=>db.collection(col).onSnapshot(snap=>{const o={};snap.docs.forEach(d=>{o[d.id]=dirty.has(col+'/'+d.id)&&S[col][d.id]?S[col][d.id]:clone(d.data())});dirty.forEach(k=>{const [c2,id2]=k.split('/');if(c2===col&&!o[id2]&&S[col][id2])o[id2]=S[col][id2]});S[col]=o;
-    if(!S.ready){got|=1<<cols.indexOf(col);if(got===(1<<cols.length)-1){S.ready=true;clearTimeout(to);parseHash()}}else scheduleRender()},e=>{console.warn(e);if(!S.ready){S.ready=true;clearTimeout(to);parseHash()}toast('Verbindung zum Speicher verloren')}));
+    if(!S.ready){got|=1<<cols.indexOf(col);if(got===(1<<cols.length)-1){S.ready=true;clearTimeout(to);parseHash()}}else scheduleRender()},e=>{console.warn(e);if(!S.ready){S.ready=true;clearTimeout(to);parseHash()}toast('Verbindung zum Speicher verloren'+(e&&e.message&&window.SUDHAUS_CONFIG?': '+e.message:''))}));
   db.doc('meta/settings').onSnapshot(s=>{if(s.exists)S.meta=clone(s.data())},()=>{});
 }
 parseHash();boot();
