@@ -79,6 +79,8 @@ td.n,th.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
 .tabs button.on{border-color:var(--amber);color:var(--ink)}
 .kv{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:3px 12px;font-size:14px}
 .kv span:nth-child(even){text-align:right;font-variant-numeric:tabular-nums;font-weight:600;white-space:nowrap}
+.kv span.w{white-space:normal}
+.kv span:nth-child(odd){overflow-wrap:break-word;hyphens:auto}
 .step{display:flex;gap:10px;padding:8px 0;border-top:1px solid var(--line);align-items:flex-start}
 .step input{width:20px;height:20px;flex:none;margin-top:2px}
 .step.done span{text-decoration:line-through;color:var(--mute)}
@@ -315,7 +317,7 @@ function recipeField(el,o){ // fill defaults from catalog when a known name is p
     const tr=el.closest('tr');tr.querySelectorAll('[data-p]').forEach(x=>{if(x!==el){const v=getPath(o,x.dataset.p);if(x.value!==String(v??''))x.value=v??''}})}
   if(el.dataset.p==='yeast.name'){if(applyIng('yeast',o.yeast,el.value)){document.querySelector('[data-p="yeast.lab"]').value=o.yeast.lab;document.querySelector('[data-p="yeast.att"]').value=o.yeast.att}}
   if(el.dataset.p==='equipment'){const e=S.equipment[el.value];if(e){o.batch=e.batch;o.boilTime=e.boilTime;o.eff=e.totalEff;['batch','boilTime','eff'].forEach(k=>document.querySelector(`[data-p="${k}"]`).value=o[k])}}}
-function kv(pairs){return pairs.map(([a,b,t])=>`<span>${esc(a)}${t?tip(t):''}</span><span>${esc(b)}</span>`).join('')}
+function kv(pairs){return pairs.map(([a,b,t])=>`<span>${esc(a)}${t?tip(t):''}</span><span${String(b).length>16?' class="w"':''}>${esc(b)}</span>`).join('')}
 function updateRecipeCalc(){const rc=S.recipes[param];if(!rc||route!=='rezept')return;const c=recipeStats(rc);const set=(id,h)=>{const e=document.getElementById(id);if(e)e.innerHTML=h};
   set('bigglass',glassSvg(c.ebc,110,146));set('bigabv',r(c.abv)+'%');
   set('bigsub',`STW ${r(c.og)} °P · REx ${r(c.fg)} °P · ${r(c.ibu,0)} IBU · ${r(c.ebc,1)} EBC<br>${esc(rc.style||'')}`);
@@ -827,7 +829,7 @@ function vAssist(){bindCtx=null;const eqs=Object.entries(S.equipment);if(!assist
 // ---------- Tools ----------
 const TOOLS=[
  ['Hopfenfrische',[['a','α-Säure laut Packung %',12],['d','Lagerzeit seit Ernte (Tage)',365],['hsi','HSI-Verlust in 6 Monaten bei 20 °C %',25],['t','Lagertemperatur °C',4],['s','Verpackung: 1 offen, 0.75 dicht, 0.5 vakuum',0.5]],v=>{const k=Math.log(100/(100-Math.min(v.hsi,99)))/180;const f=Math.exp(-k*v.d*Math.pow(2,(v.t-20)/15)*v.s);return [['Geschätzte α-Säure jetzt',r(v.a*f,1)+' %'],['Verlust',r((1-f)*100,0)+' %']]}],
- ['Maischbottich kalibrieren',[['v','Wasser eingefüllt L',20],['tw','Wassertemperatur °C',80],['tr','Bottich vorher (Raum) °C',20],['te','Gleichgewicht nach 5 min °C',75]],v=>[['Wärmekapazität',r(v.te>v.tr?v.v*(v.tw-v.te)/(v.te-v.tr):0,2)+' L Wasser-Äquivalent'],['Eintragen bei','Anlage → Wärmekapazität Maischbottich']]],
+ ['Maischbottich kalibrieren',[['v','Wasser eingefüllt L',20],['tw','Wassertemperatur °C',80],['tr','Bottich vorher (Raum) °C',20],['te','Gleichgewicht nach 5 min °C',75]],v=>[['Wärmekapazität (Liter Wasser)',r(v.te>v.tr?v.v*(v.tw-v.te)/(v.te-v.tr):0,2)+' L'],['Eintragen unter','Profile → Anlage']]],
  ['Rast per Aufguss anheben',[['kg','Schüttung kg',5],['w','Wasser in der Maische L',15],['t1','Aktuelle Rast °C',52],['t2','Ziel-Rast °C',63],['tw','Temperatur Zugusswasser °C',98]],v=>{const x=(v.t2-v.t1)*(0.41*v.kg+v.w)/Math.max(0.1,v.tw-v.t2);return [['Zugießen',r(x,2)+' L'],['Neue Wassermenge',r(v.w+x,1)+' L'],['Neues Verhältnis',r((v.w+x)/v.kg,2)+' L/kg']]}],
  ['Alkohol und Vergärungsgrad',[['og','Stammwürze °P',12.5],['fg','Restextrakt °P',2.5]],v=>{const a=abvOf(v.og,v.fg),ogs=sgP(v.og),fgs=sgP(v.fg);const re=0.1808*v.og+0.8192*v.fg;const abw=a*0.79/fgs;return [['Alkohol',r(a,2)+' % vol'],['Scheinbarer Vergärungsgrad',r((1-(fgs-1)/(ogs-1))*100,1)+' %'],['Wirklicher Restextrakt',r(re,2)+' °P'],['Energie je 100 ml',r((6.9*abw+4*(re-0.1))*fgs,0)+' kcal']]}],
  ['Refraktometer',[['b1','Brix am Anfang',13],['b2','Brix jetzt (0 = keine)',0],['wcf','Korrekturfaktor',1.04]],v=>{const o=v.b1/v.wcf;const out=[['Stammwürze',r(o,2)+' °P / '+r(sgP(o),3)]];if(v.b2>0){const f=v.b2/v.wcf;const fg=1-0.0044993*o+0.011774*f+0.00027581*o*o-0.0012717*f*f-0.0000072800*o**3+0.000063293*f**3;out.push(['Restextrakt',r(pSg(fg),2)+' °P / '+r(fg,3)],['Alkohol',r((sgP(o)-fg)*131.25,2)+' %'])}return out}],
