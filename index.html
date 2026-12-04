@@ -1,0 +1,936 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#1d1611">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Sudhaus">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-180.png">
+<title>Sudhaus Brauplaner</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE work tool for a brewing club
+   IDEA the brewhouse logbook: recipe sheet, batch card, cellar list
+   PICTURE the beer glass tinted by the recipe's real colour, beside its style ranges
+   COLOUR white ground, malt-dark ink, amber lead, hop green support, red for out of range
+   TYPE Space Grotesk + Inter
+   LAYOUT top bar with sections; recipe: sheet left, glass + ranges right; phone stacks */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#15110d);--panel:light-dark(#f7f4ef,#1f1914);--line:light-dark(#e4ddd2,#3a3028);--ink:light-dark(#1d1611,#f3ece3);--mute:light-dark(#6b5f53,#b3a594);--amber:light-dark(#c8860b,#f0b23a);--amberbg:light-dark(#fff3d6,#3a2a0c);--hop:light-dark(#4f7d23,#8cc157);--hopbg:light-dark(#eaf3df,#22301a);--bad:light-dark(#b8321f,#ff7a63);--bar:light-dark(#1d1611,#0d0a07)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{background:var(--bg);color:var(--ink);font:15px/1.5 Inter,system-ui,sans-serif;margin:0;overflow-x:clip}
+h1,h2,h3{font-family:"Space Grotesk",Inter,sans-serif;letter-spacing:-.02em;line-height:1.1;margin:0}
+h1{font-size:clamp(26px,4vw,38px)}h2{font-size:20px}h3{font-size:16px}
+.top{position:sticky;top:0;z-index:5;background:var(--bar);color:#f6efe6;padding:10px max(4vw,16px);display:flex;gap:18px;align-items:center;flex-wrap:wrap}
+.brand{font:700 20px "Space Grotesk",sans-serif;display:flex;gap:8px;align-items:center;color:#f0b23a}
+nav{display:flex;gap:4px;overflow-x:auto;flex:1}
+@media(max-width:700px){.top{gap:6px;padding-block:8px}nav{flex:1 1 100%;margin:0 -4px}}
+nav a{flex:none;color:#d9cfc2;text-decoration:none;padding:8px 12px;border-radius:8px;white-space:nowrap;font-weight:500}
+nav a.on{background:#f0b23a;color:#1d1611}
+main{max-width:1240px;margin:0 auto;padding:22px max(4vw,16px) 60px}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.sp{flex:1}
+.grid2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px}
+.grid3{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px}
+@media(max-width:860px){.grid2{grid-template-columns:minmax(0,1fr)}}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px}
+.card h3{margin-bottom:10px;display:flex;gap:8px;align-items:center}
+.mute{color:var(--mute)}.small{font-size:13px}
+button,.btn{font:600 14px Inter,sans-serif;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:8px;padding:8px 12px;cursor:pointer;min-height:38px}
+button:hover{border-color:var(--amber)}
+button.pri{background:var(--amber);border-color:var(--amber);color:#1d1611}
+button.ghost{border-color:transparent;background:transparent;padding:6px 8px;min-height:32px}
+button.danger{color:var(--bad)}
+input,select,textarea{font:16px Inter,sans-serif;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:7px;padding:7px 9px;width:100%}
+input:focus,select:focus,textarea:focus{outline:2px solid var(--amber);outline-offset:-1px}
+input[type=number]{text-align:right}
+textarea{min-height:80px;resize:vertical}
+label{display:block;font-size:13px;color:var(--mute);margin-bottom:3px}
+.f{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%}
+th{font-size:12px;color:var(--mute);font-weight:600;text-align:left;padding:6px}
+td{padding:4px 6px;border-top:1px solid var(--line);vertical-align:middle}
+td.n,th.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+.it{min-width:640px}.it td input{min-width:56px}.it td input[list],.it td input:not([type=number]){min-width:150px}
+.list{display:grid;gap:10px}
+.item{display:flex;gap:14px;align-items:center;padding:12px 14px;border:1px solid var(--line);border-radius:12px;background:var(--panel);cursor:pointer;text-decoration:none;color:inherit}
+.item:hover{border-color:var(--amber)}
+.stats{display:flex;gap:14px;flex-wrap:wrap;font-size:13px;color:var(--mute)}
+.stats b{color:var(--ink);font-variant-numeric:tabular-nums}
+.glass{width:30px;height:40px;flex:none}
+.pill{display:inline-block;font-size:12px;padding:2px 8px;border-radius:99px;background:var(--amberbg);color:var(--ink);white-space:nowrap}
+.pill.g{background:var(--hopbg)}
+.hero{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:18px;margin:14px 0 18px}
+@media(max-width:860px){.hero{grid-template-columns:minmax(0,1fr)}}
+.picture{display:grid;grid-template-columns:120px minmax(0,1fr);gap:16px;align-items:center}
+.big{font:700 clamp(34px,5vw,52px)/1 "Space Grotesk",sans-serif}
+.rng{display:grid;grid-template-columns:52px minmax(0,1fr) 64px;gap:8px;align-items:center;font-size:13px;margin:5px 0}
+.trk{position:relative;height:14px;background:var(--line);border-radius:7px}
+.ok{position:absolute;top:0;bottom:0;background:var(--hopbg);border:1px solid var(--hop);border-radius:7px}
+.mk{position:absolute;top:-4px;width:4px;height:22px;margin-left:-2px;background:var(--ink);border-radius:2px}
+.mk.out{background:var(--bad)}
+.tabs{display:flex;gap:4px;border-bottom:1px solid var(--line);margin:12px 0 16px;overflow-x:auto}
+.tabs button{border:none;border-bottom:3px solid transparent;border-radius:0;background:none;color:var(--mute);white-space:nowrap}
+.tabs button.on{border-color:var(--amber);color:var(--ink)}
+.kv{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:3px 12px;font-size:14px}
+.kv span:nth-child(even){text-align:right;font-variant-numeric:tabular-nums;font-weight:600;white-space:nowrap}
+.step{display:flex;gap:10px;padding:8px 0;border-top:1px solid var(--line);align-items:flex-start}
+.step input{width:20px;height:20px;flex:none;margin-top:2px}
+.step.done span{text-decoration:line-through;color:var(--mute)}
+.timer{font:700 54px/1 "Space Grotesk",sans-serif;font-variant-numeric:tabular-nums}
+.note{background:var(--amberbg);border-radius:8px;padding:8px 12px;font-size:13px;margin:8px 0}
+.fig{position:relative;height:220px}.fig svg{position:absolute;inset:0;width:100%;height:100%}
+svg text{font:12px Inter,sans-serif;fill:var(--mute)}
+.empty{padding:40px 10px;text-align:center;color:var(--mute)}
+.tip{display:inline-grid;place-items:center;width:18px;height:18px;min-height:0;padding:0;border-radius:50%;font:700 11px/1 Inter,sans-serif;margin-left:5px;vertical-align:1px;color:var(--mute);background:var(--bg)}
+.pop{position:fixed;z-index:20;max-width:min(320px,90vw);background:var(--ink);color:var(--bg);padding:10px 12px;border-radius:10px;font-size:14px;line-height:1.45;box-shadow:0 6px 24px #0004}
+.pop a{color:inherit}
+.hint{display:flex;gap:10px;padding:7px 0;border-top:1px solid var(--line);font-size:14px}.hint:first-of-type{border-top:0}.hint i{font-style:normal;flex:none;width:20px;height:20px;border-radius:50%;display:grid;place-items:center;font-size:12px;font-weight:700;color:#fff;background:var(--hop)}.hint.w i{background:var(--bad)}.hint.i i{background:var(--amber)}
+.qa{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px}.qa a{display:block;padding:16px;border-radius:12px;background:var(--amberbg);color:var(--ink);text-decoration:none;border:1px solid var(--line)}.qa a b{display:block;font:700 17px 'Space Grotesk',sans-serif;margin-bottom:4px}.qa a:hover{border-color:var(--amber)}
+.ev{display:grid;grid-template-columns:110px minmax(0,1fr);gap:10px;padding:7px 0;border-top:1px solid var(--line);font-size:14px}.ev b{white-space:nowrap}
+.toast{position:fixed;bottom:calc(16px + env(safe-area-inset-bottom,0px));left:50%;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:8px 16px;border-radius:8px;font-size:14px;z-index:9}
+@media(max-width:600px){table{font-size:13px}td,th{padding:4px 3px}.picture{grid-template-columns:84px minmax(0,1fr)}}
+</style>
+<style>html,body{margin:0}body{padding-bottom:env(safe-area-inset-bottom,0px)}</style>
+</head>
+<body>
+
+<header class="top">
+  <div class="brand"><svg width="22" height="26" viewBox="0 0 22 26"><path d="M3 4h13v19a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" fill="#f0b23a"/><path d="M16 8h2.5a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2H16" fill="none" stroke="#f0b23a" stroke-width="2"/><path d="M2 5c0-3 4-4 6-2 2-2 6-2 8 0 1 1 1 3 0 4H3C2 7 2 6 2 5z" fill="#fff"/></svg>Sudhaus</div>
+  <nav id="nav">
+    <a href="#start" data-n="start">Start</a><a href="#rezepte" data-n="rezepte">Rezepte</a><a href="#sude" data-n="sude">Sude</a><a href="#lager" data-n="lager">Lager</a><a href="#zutaten" data-n="zutaten">Zutaten</a><a href="#profile" data-n="profile">Profile</a><a href="#werkzeuge" data-n="werkzeuge">Werkzeuge</a><a href="#daten" data-n="daten">Daten</a><a href="#hilfe" data-n="hilfe">Hilfe</a>
+  </nav>
+</header>
+<main id="app"><p class="mute">Lade Daten…</p></main>
+<input type="file" id="xmlfile" accept=".xml,text/xml" hidden>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.112.3/dist/umd/supabase.js"></script>
+<script src="config.js"></script>
+
+<script>
+{
+// ---------- helpers ----------
+const $=s=>document.querySelector(s);
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const num=v=>{const n=parseFloat(String(v).replace(',','.'));return isFinite(n)?n:0};
+const r=(v,d=1)=>isFinite(v)?(+v).toFixed(d):'–';
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
+const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+const addDays=(s,n)=>{const [y,m,d]=s.split('-').map(Number);const dt=new Date(y,m-1,d+n);return dt.toLocaleDateString('de-AT',{day:'numeric',month:'short'})};
+const fmtDate=s=>{if(!s)return'';const d=new Date(s);return isNaN(d)?s:d.toLocaleString('de-AT',{day:'numeric',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'})};
+const clone=o=>JSON.parse(JSON.stringify(o));
+function toast(t){const e=document.createElement('div');e.className='toast';e.textContent=t;document.body.append(e);setTimeout(()=>e.remove(),2200)}
+
+// ---------- brewing maths ----------
+const sgP=p=>1+p/(258.6-(p/258.2)*227.1);
+const pSg=sg=>-616.868+1111.14*sg-630.272*sg*sg+135.997*sg**3;
+const yieldOf=pot=>Math.min(1,(num(pot)-1)*1000/46.214);
+const solveP=(ext,vol)=>{if(!(ext>0)||!(vol>0))return 0;let p=10;for(let i=0;i<30;i++)p=100*ext/(vol*sgP(p));return p};
+const extOf=(p,vol)=>p/100*vol*sgP(p);
+const abvOf=(og,fg)=>(sgP(og)-sgP(fg))*131.25;
+const SRM=[[0,'#FFF4C4'],[1,'#FFE699'],[2,'#FFD878'],[3,'#FFCA5A'],[4,'#FFBF42'],[6,'#FBB123'],[8,'#F39C00'],[10,'#E58500'],[13,'#CF6900'],[17,'#B54C00'],[20,'#A13700'],[24,'#8D2500'],[29,'#701400'],[35,'#4E0B00'],[40,'#361F1B'],[60,'#1a0f0c']];
+function beerColor(ebc){const s=ebc/1.97;for(let i=1;i<SRM.length;i++)if(s<=SRM[i][0])return SRM[i][1];return SRM[SRM.length-1][1]}
+function glassSvg(ebc,w=30,h=40){const c=beerColor(ebc||0);return `<svg class="glass" style="width:${w}px;height:${h}px" viewBox="0 0 30 40"><path d="M3 6h24l-3 31a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2z" fill="${c}"/><path d="M2 7c0-5 6-6 8-3 2-3 9-3 10 0 2-2 8-1 8 3z" fill="#fffaf0" stroke="#0002"/><path d="M7 12l2 22" stroke="#fff6" stroke-width="2"/></svg>`}
+function tinseth(alpha,g,timeMin,gravSg,vol){const big=1.65*Math.pow(0.000125,gravSg-1);const tf=(1-Math.exp(-0.04*timeMin))/4.15;return big*tf*(alpha/100)*g*1000/vol}
+function kegBar(vols,tc){const T=tc*9/5+32;const psi=-16.6999-0.0101059*T+0.00116512*T*T+0.173354*T*vols+4.24267*vols-0.0684226*vols*vols;return psi*0.0689476}
+function residualCO2(tc){const T=tc*9/5+32;return 3.0378-0.050062*T+0.00026555*T*T}
+function strikeT(ratio,grainT,target){return ratio>0?(0.41/ratio)*(target-grainT)+target:0}
+
+const EQ_DEF={name:'Neue Anlage',boilTime:60,batch:20,topUp:0,trubLoss:1,fermLoss:1,evap:3,mashDead:1,mashLoss:0,absorption:0.8,ratio:3.5,grainVol:0.67,mashMax:0,totalEff:70,mashEff:75,hopUtil:100,whirlTemp:90,spargeTemp:76,grainTemp:20};
+
+function calc(rc,eq){
+  eq=Object.assign({},EQ_DEF,eq||{});
+  const batch=num(rc.batch||eq.batch), boil=num(rc.boilTime||eq.boilTime);
+  const eff=num(rc.eff||eq.totalEff)/100, mEff=num(eq.mashEff)/100;
+  const fermBefore=batch-num(eq.topUp), postCold=fermBefore+num(eq.trubLoss), postHot=postCold*1.04;
+  const preHot=postHot+num(eq.evap)*boil/60, preCold=preHot/1.04;
+  let pot=0,potSugar=0,kg=0,mcu=0,grainKg=0;
+  for(const f of rc.fermentables||[]){const k=num(f.kg);kg+=k;const y=yieldOf(f.pot);if(f.type==='Zucker'||f.type==='Extrakt')potSugar+=k*y;else{pot+=k*y;grainKg+=k}mcu+=k*2.20462*(num(f.ebc)/1.97)}
+  const og=solveP(pot*eff+potSugar,batch);
+  const preP=solveP(pot*mEff+potSugar,preCold), postP=solveP(pot*mEff+potSugar,postCold);
+  const srm=batch>0?1.4922*Math.pow(mcu/(batch*0.264172),0.6859):0, ebc=srm*1.97;
+  const y=rc.yeast||{}; const att=num(y.att)||75;
+  const fg=og*(1-att/100*0.819)/1; // apparent attenuation on °P scale ~ SG-points; convert below
+  const ogSg=sgP(og), fgSg=1+(ogSg-1)*(1-att/100), fgP=pSg(fgSg);
+  const abv=(ogSg-fgSg)*131.25;
+  const boilSg=sgP(postP||og);
+  const whirlF=Math.pow(2,(num(eq.whirlTemp)-100)/10), util=num(eq.hopUtil||100)/100;
+  let ibu=0;const hopIbu=(rc.hops||[]).map(h=>{let t=0,f=1;if(h.use==='Kochen')t=num(h.time);else if(h.use==='Vorderwürze')t=boil;else if(h.use==='Whirlpool'){t=num(h.time);f=whirlF}else return 0;const v=tinseth(num(h.alpha),num(h.g),t,boilSg,batch)*f*util;ibu+=v;return v});
+  const buGu=og>0?ibu/((ogSg-1)*1000):0;
+  const water={};const absorb=grainKg*num(eq.absorption);
+  water.total=preCold+absorb+num(eq.mashDead)+num(eq.mashLoss);
+  let main=kg*num(eq.ratio);
+  if(num(eq.mashMin)>0)main=Math.max(main,num(eq.mashMin)-kg*num(eq.grainVol));
+  if(num(eq.mashMax)>0)main=Math.min(main,num(eq.mashMax)-kg*num(eq.grainVol));
+  main=Math.min(main,water.total);water.main=main;water.sparge=Math.max(0,water.total-main);water.mashVol=main+kg*num(eq.grainVol);
+  const firstStep=(rc.mash||[])[0];const tm=firstStep?num(firstStep.temp):0;const strike=firstStep&&main>0?tm+(0.41*kg*(tm-num(eq.grainTemp))+num(eq.tunCap)*(tm-(num(eq.roomTemp)||20)))/main:0;
+  const abw=abv*0.79/fgSg, re=0.1808*og+0.8192*fgP;
+  const kcal=(6.9*abw+4*(re-0.1))*fgSg;
+  const dry=(rc.hops||[]).filter(h=>h.use==='Hopfenstopfen').reduce((a,h)=>a+num(h.g),0);
+  const aroma=(rc.hops||[]).filter(h=>h.use==='Whirlpool'||(h.use==='Kochen'&&num(h.time)<=10)).reduce((a,h)=>a+num(h.g),0);
+  return {batch,boil,fermBefore,postCold,postHot,preHot,preCold,bottle:batch-num(eq.fermLoss),kg,pot:pot+potSugar,og,preP,postP,fg:fgP,att,abv,ebc,ibu,hopIbu,buGu,water,strike,kcal,carbs:(re-0.1)*fgSg,dryGl:batch?dry/batch:0,aromaGl:batch?aroma/batch:0,eq};
+}
+
+// ---------- reference data ----------
+let STYLES=[
+ ['21B White IPA',1.056,1.065,1.010,1.016,40,70,5,6,5.5,7],['21A American IPA',1.056,1.070,1.008,1.014,40,70,6,14,5.5,7.5],['21C Hazy IPA',1.060,1.085,1.010,1.015,25,60,3,7,6,9],['22A Double IPA',1.065,1.085,1.008,1.018,60,100,6,14,7.5,10],['18B American Pale Ale',1.045,1.060,1.010,1.015,30,50,5,10,4.5,6.2],['12C English IPA',1.050,1.070,1.010,1.015,40,60,6,14,5,7.5],['5D German Pils',1.044,1.050,1.008,1.013,22,40,2,4,4.4,5.2],['4A Munich Helles',1.044,1.048,1.006,1.012,16,22,3,5,4.7,5.4],['4B Festbier',1.054,1.057,1.010,1.012,18,25,4,6,5.8,6.3],['5B Kölsch',1.044,1.050,1.007,1.011,18,30,3.5,5,4.4,5.2],['3A Czech Pale Lager',1.028,1.044,1.008,1.014,20,35,3,6,3,4.1],['10A Weissbier',1.044,1.052,1.010,1.014,8,15,2,6,4.3,5.6],['24A Witbier',1.044,1.052,1.008,1.012,8,20,2,4,4.5,5.5],['19B California Common',1.048,1.054,1.011,1.014,30,45,9,14,4.5,5.5],['20A American Porter',1.050,1.070,1.012,1.018,25,50,22,40,4.8,6.5],['20B American Stout',1.050,1.075,1.010,1.022,35,75,30,40,5,7]
+].map(a=>({name:a[0],og:[a[1],a[2]],fg:[a[3],a[4]],ibu:[a[5],a[6]],srm:[a[7],a[8]],abv:[a[9],a[10]]}));
+const CAT_F=[['Pilsner Malt',3.3,1.037],['Pale Ale Malt',5.9,1.037],['Münchner Malt',15,1.038],['Wiener Malt',7,1.037],['Weizenmalz hell',4,1.039],['Carahell',25.5,1.035],['Carapils',4,1.033],['Caramünch II',120,1.034],['Melanoidinmalz',70,1.037],['Carafa Spezial II',1100,1.032],['Röstgerste',1200,1.025],['Haferflocken',3.3,1.033],['Weizen Rohfrucht',4,1.036],['Corn, Flaked',2.6,1.037],['Zucker (Saccharose)',0,1.046,'Zucker'],['Dextrose',0,1.046,'Zucker']];
+const CAT_H=[['Amarillo',9.2],['Cascade',5.5],['Centennial',10],['Citra',12.3],['Mosaic',12.3],['Simcoe',13],['Galaxy',14],['Nelson Sauvin',12],['Mandarina Bavaria',8.5],['Hallertauer Mittelfrüh',4],['Saazer',3.5],['Tettnanger',4.5],['Perle',7],['Magnum',13],['Herkules',15],['Kazbek',5.5],['Green Bullet',12],['Hallertau Blanc',9]];
+const CAT_Y=[['US-05 Safale American','Fermentis',81],['S-04 SafAle English Ale','Fermentis',75],['K-97 SafAle German Ale','Fermentis',81],['W-34/70 Saflager','Fermentis',83],['WB-06 SafAle Wheat','Fermentis',86],['OYL-071 Lutra Kveik','Omega',82],['Voss Kveik','Lallemand',80],['Verdant IPA','Lallemand',75],['Nottingham','Lallemand',80]];
+let ING={malts:CAT_F.map(x=>({n:x[0],m:'',ebc:x[1],pot:x[2],t:x[3]||'Malz'})),hops:CAT_H.map(x=>({n:x[0],o:'',a:x[1]})),yeasts:CAT_Y.map(x=>({n:x[0],m:x[1],c:'',att:x[2]})),miscs:[],note:''};
+const ingKey={ferm:x=>x.m&&x.m!=='generisch'?`${x.n} (${x.m})`:x.n,hop:x=>x.n,yeast:x=>[x.m,x.c,x.n].filter(Boolean).join(' '),misc:x=>x.n};
+function allIng(cat){const base={ferm:ING.malts,hop:ING.hops,yeast:ING.yeasts,misc:ING.miscs}[cat]||[];const own=Object.entries(S.ingredients||{}).filter(([,x])=>x.cat===cat).map(([id,x])=>Object.assign({own:id},x));return [...own,...base]}
+function findIng(cat,name){const k=String(name||'').trim().toLowerCase();if(!k)return null;const l=allIng(cat);return l.find(x=>ingKey[cat](x).toLowerCase()===k)||l.find(x=>String(x.n).toLowerCase()===k)||null}
+function applyIng(cat,it,name){const x=findIng(cat,name);if(!x)return false;
+  if(cat==='ferm'){it.ebc=num(x.ebc);it.pot=num(x.pot)||it.pot;it.type=['Zucker','Extrakt','Rohfrucht'].includes(x.t)?x.t:'Malz'}
+  else if(cat==='hop')it.alpha=num(x.a);
+  else if(cat==='yeast'){it.lab=x.m||'';it.att=num(x.att)||it.att}
+  else if(cat==='misc'){it.unit=x.u||it.unit;it.use=x.use||it.use}
+  return true}
+const HOP_USES=['Vorderwürze','Kochen','Whirlpool','Hopfenstopfen'];
+const MISC_USES=['Maischen','Nachguss','Kochen','Whirlpool','Gärung','Abfüllung'];
+const STATUS=[['plan','In Planung'],['brew','Brauen'],['ferm','In Gärung'],['done','Abgeschlossen'],['arch','Archiviert']];
+
+// ---------- data layer ----------
+const S={recipes:{},batches:{},equipment:{},inventory:{},ingredients:{},styles:{},mashProfiles:{},fermProfiles:{},waterProfiles:{},meta:{nextBatch:1},ready:false};
+let db=null; const timers={}, chains={}, dirty=new Set();
+function save(col,id){
+  const k=col+'/'+id;dirty.add(k);clearTimeout(timers[k]);
+  timers[k]=setTimeout(()=>{if(!S[col][id]){dirty.delete(k);return}const body=clone(S[col][id]);body.updated=new Date().toISOString();S[col][id].updated=body.updated;
+    if(!db){dirty.delete(k);return}
+    chains[k]=(chains[k]||Promise.resolve()).then(()=>db.doc(k).set(body)).catch(e=>{toast(e.code==='quota_exceeded'?'Speicher voll':'Speichern fehlgeschlagen');console.warn(e)}).finally(()=>{if(!timers[k]||true)dirty.delete(k)});
+  },500);
+}
+async function remove(col,id){delete S[col][id];if(db){try{await db.doc(col+'/'+id).delete()}catch(e){toast('Löschen fehlgeschlagen')}}}
+async function saveMeta(){if(db){try{await db.doc('meta/settings').set(clone(S.meta))}catch(e){}}}
+
+// ---------- routing ----------
+let route='rezepte',param=null,sub={};
+function go(h){location.hash=h}
+function parseHash(){const h=(location.hash||'#start').slice(1);const m=h.match(/^(r|s|a)-(.+)$/);if(m){route={r:'rezept',s:'sud',a:'anlage'}[m[1]];param=m[2]}else{route=h||'rezepte';param=null}
+  document.querySelectorAll('#nav a').forEach(a=>a.classList.toggle('on',a.dataset.n===({rezept:'rezepte',assistent:'rezepte',sud:'sude',anlage:'profile',anlagen:'profile'}[route]||route)));render()}
+addEventListener('hashchange',parseHash);
+function render(){const app=$('#app');
+  if(!S.ready){app.innerHTML='<p class="mute">Lade Daten…</p>';return}
+  const v={rezepte:vRecipes,rezept:vRecipe,sude:vBatches,sud:vBatch,lager:vInventory,zutaten:vIngredients,anlagen:vProfiles,profile:vProfiles,anlage:vEquip,werkzeuge:vTools,daten:vData,start:vStart,hilfe:vHelp,assistent:vAssist}[route]||vStart;
+  app.innerHTML=v();afterRender()}
+let afterFns=[];function afterRender(){const f=afterFns;afterFns=[];f.forEach(x=>x())}
+
+// ---------- generic binding ----------
+function setPath(o,p,v){const ks=p.split('.');let x=o;for(let i=0;i<ks.length-1;i++){x=x[ks[i]]??(x[ks[i]]={})}x[ks.at(-1)]=v}
+function getPath(o,p){return p.split('.').reduce((x,k)=>x==null?x:x[k],o)}
+function inp(path,obj,opt={}){const v=getPath(obj,path);const t=opt.type||'text';
+  if(t==='select')return `<select data-p="${path}">${opt.opts.map(o=>`<option${String(o)===String(v)?' selected':''}>${esc(o)}</option>`).join('')}</select>`;
+  if(t==='area')return `<textarea data-p="${path}">${esc(v)}</textarea>`;
+  return `<input data-p="${path}" type="${t}" ${t==='number'?'step="any" inputmode="decimal"':''} value="${esc(v??'')}" ${opt.list?`list="${opt.list}"`:''} ${opt.ph?`placeholder="${esc(opt.ph)}"`:''}>`}
+function field(lbl,html,t){return `<div><label>${esc(lbl)}${t?tip(t):''}</label>${html}</div>`}
+let bindCtx=null; // {col,id,onChange}
+document.addEventListener('input',e=>{const el=e.target;if(!el.dataset||!el.dataset.p||!bindCtx)return;const o=S[bindCtx.col][bindCtx.id];if(!o)return;
+  const v=el.type==='number'?num(el.value):el.type==='checkbox'?el.checked:el.value;setPath(o,el.dataset.p,v);
+  if(bindCtx.onField)bindCtx.onField(el,o);save(bindCtx.col,bindCtx.id);if(bindCtx.onChange)bindCtx.onChange(o)});
+document.addEventListener('change',e=>{const el=e.target;if(el.type==='checkbox'&&el.dataset.p)el.dispatchEvent(new Event('input',{bubbles:true}))});
+
+// ---------- Recipes ----------
+function newRecipe(){const eqId=Object.keys(S.equipment)[0]||'';const eq=S.equipment[eqId]||EQ_DEF;const id=uid();
+  S.recipes[id]={name:'Neues Rezept',author:'',style:'18B American Pale Ale',equipment:eqId,batch:eq.batch,boilTime:eq.boilTime,eff:eq.totalEff,fermentables:[],hops:[],miscs:[],yeast:{name:'',lab:'',att:80,amount:1,unit:'Pckg'},mash:[{name:'Rast',temp:67,min:60}],ferm:[{name:'Hauptgärung',temp:19,days:10}],carb:2.4,notes:'',created:new Date().toISOString()};
+  save('recipes',id);go('r-'+id)}
+function recipeStats(rc){const c=calc(rc,S.equipment[rc.equipment]);return c}
+function vRecipes(){
+  return `<div class="row"><h1>Rezepte</h1><span class="sp"></span><button onclick="SH.importMmum()">MMuM importieren</button><button onclick="SH.importXml()">BeerXML importieren</button><button onclick="SH.newRecipe()">Leeres Rezept</button><a class="btn pri" href="#assistent" style="background:var(--amber);border-color:var(--amber);color:#1d1611;text-decoration:none;display:inline-flex;align-items:center">+ Rezept-Assistent</a></div>
+  <p class="small mute" style="margin:8px 0 0">Rezeptdatenbank: Auf <a href="https://www.maischemalzundmehr.de/">Maische, Malz und Mehr</a> ein Rezept öffnen, als JSON exportieren und hier mit „MMuM importieren“ einlesen. BeerXML kommt aus Brewfather, BeerSmith oder Kleiner Brauhelfer.</p><div style="margin:14px 0"><input id="rq" placeholder="Rezepte durchsuchen…" value="${esc(sub.q||'')}" oninput="SH.sub.q=this.value;SH.refreshList()"></div>
+  ${recipeList()}`}
+const tagsOf=x=>String(x.tags||'').split(',').map(t=>t.trim()).filter(Boolean);
+function recipeList(){const q=(sub.q||'').toLowerCase();const tag=sub.tag||'';
+  const all=Object.entries(S.recipes);const tags=[...new Set(all.flatMap(([,x])=>tagsOf(x)))].sort();
+  const list=all.filter(([,x])=>(!q||(x.name+' '+x.author+' '+x.style+' '+(x.tags||'')+' '+(x.folder||'')).toLowerCase().includes(q))&&(!tag||tagsOf(x).includes(tag))).sort((a,b)=>(a[1].name||'').localeCompare(b[1].name||''));
+  const groups={};list.forEach(e=>{const f=e[1].folder||'Standard';(groups[f]=groups[f]||[]).push(e)});
+  const item=([id,x])=>{const c=recipeStats(x);return `<a class="item" href="#r-${id}">${glassSvg(c.ebc)}<div style="flex:1"><div><b>${esc(x.name)}</b> <span class="mute">— ${esc(x.author)}</span>${x.versions?.length?` <span class="pill">v${x.versions.length+1}</span>`:''}</div><div class="small mute">${esc(x.style||'')}${tagsOf(x).map(t=>` <span class="pill g">${esc(t)}</span>`).join('')}</div></div><div class="stats"><span>ALK. <b>${r(c.abv)}%</b></span><span><b>${r(c.ibu,0)}</b> IBU</span><span><b>${r(c.ebc,0)}</b> EBC</span><span>STW <b>${r(c.og)} °P</b></span></div></a>`};
+  return `<div id="rlist">${tags.length?`<div class="row" style="margin-bottom:12px"><button class="ghost${tag?'':' pill'}" onclick="SH.rtag('')">Alle</button>${tags.map(t=>`<button class="ghost${t===tag?' pill':''}" onclick="SH.rtag(${esc(JSON.stringify(t))})">${esc(t)}</button>`).join('')}</div>`:''}
+  ${list.length?Object.keys(groups).sort((a,b)=>a==='Standard'?-1:b==='Standard'?1:a.localeCompare(b)).map(f=>`<details open style="margin-bottom:14px"><summary style="cursor:pointer"><b>${esc(f)}</b> <span class="mute small">(${groups[f].length})</span></summary><div class="list" style="margin-top:10px">${groups[f].map(item).join('')}</div></details>`).join(''):`<div class="empty">Keine Rezepte gefunden.</div>`}</div>`}
+function datalists(){const dl=(id,cat)=>{const inv=Object.values(S.inventory).filter(i=>i.cat===cat).map(i=>i.name);const names=[...inv,...allIng(cat).map(ingKey[cat])].filter((v,i,a)=>v&&a.indexOf(v)===i);return `<datalist id="${id}">${names.map(n=>`<option value="${esc(n)}">`).join('')}</datalist>`};
+  return dl('dlF','ferm')+dl('dlH','hop')+dl('dlY','yeast')+dl('dlM','misc')}
+function rangeRow(lbl,val,lo,hi,min,max,fmt){const pos=v=>Math.max(0,Math.min(100,(v-min)/(max-min)*100));const out=val<lo||val>hi;
+  return `<div class="rng"><span>${lbl}</span><div class="trk"><div class="ok" style="left:${pos(lo)}%;width:${pos(hi)-pos(lo)}%"></div><div class="mk${out?' out':''}" style="left:${pos(val)}%"></div></div><b class="n" style="text-align:right;${out?'color:var(--bad)':''}">${fmt(val)}</b></div>`}
+function stylePanel(rc,c){const st=allStyles().find(s=>s.name===rc.style);
+  const ogP=c.og;
+  if(!st)return `<p class="mute small">Kein Stil gewählt.</p>`;
+  const pr=a=>a.map(pSg);
+  const o=pr(st.og),f=pr(st.fg),e=st.srm.map(x=>x*1.97);
+  return rangeRow('STW',ogP,o[0],o[1],Math.min(o[0],ogP)-2,Math.max(o[1],ogP)+2,v=>r(v)+' °P')+rangeRow('REx',c.fg,f[0],f[1],0,Math.max(f[1],c.fg)+2,v=>r(v)+' °P')+rangeRow('ALK.',c.abv,st.abv[0],st.abv[1],Math.min(st.abv[0],c.abv)-1.5,Math.max(st.abv[1],c.abv)+1.5,v=>r(v)+'%')+rangeRow('EBC',c.ebc,e[0],e[1],0,Math.max(e[1],c.ebc)*1.3,v=>r(v,1))+rangeRow('IBU',c.ibu,st.ibu[0],st.ibu[1],0,Math.max(st.ibu[1],c.ibu)*1.2,v=>r(v,0))}
+function vRecipe(){const rc=S.recipes[param];if(!rc)return `<div class="empty">Rezept nicht gefunden. <a href="#rezepte">Zur Liste</a></div>`;
+  bindCtx={col:'recipes',id:param,onField:recipeField,onChange:()=>updateRecipeCalc()};
+  const c=recipeStats(rc);const eqOpts=Object.entries(S.equipment);
+  afterFns.push(updateRecipeCalc);
+  return `${datalists()}<div class="row"><a href="#rezepte" class="mute">← Rezepte</a><span class="sp"></span><button onclick="SH.brewRecipe('${param}')" class="pri">Sud anlegen</button><button onclick="SH.saveVersion()">Version sichern${rc.versions?.length?` (v${rc.versions.length+1})`:''}</button><button onclick="SH.copyRecipe('${param}')">Kopieren</button><button onclick="SH.exportXml('${param}')">BeerXML</button><button class="danger" onclick="SH.del(this,'recipes','${param}','#rezepte')">Löschen</button></div>
+  <div class="hero"><div class="card">
+    <div class="f" style="grid-template-columns:minmax(0,2fr) minmax(0,1fr)">${field('Name',inp('name',rc))}${field('Autor',inp('author',rc))}</div>
+    <div class="f" style="margin-top:10px;grid-template-columns:minmax(0,1fr) minmax(0,2fr)">${field('Ordner',inp('folder',rc,{list:'dlFolder',ph:'Standard'}))}${field('Schlagwörter, mit Komma getrennt',inp('tags',rc,{ph:'z. B. NEIPA, Vereinssud'}))}</div><datalist id="dlFolder">${[...new Set(Object.values(S.recipes).map(x=>x.folder).filter(Boolean))].map(f=>`<option value="${esc(f)}">`).join('')}</datalist>
+    <div class="f" style="margin-top:10px">${field('Stil',inp('style',rc,{type:'select',opts:['',...allStyles().map(s=>s.name)]}))}
+    ${field('Anlage',`<select data-p="equipment"><option value="">—</option>${eqOpts.map(([id,e])=>`<option value="${id}"${id===rc.equipment?' selected':''}>${esc(e.name)}</option>`).join('')}</select>`)}</div>
+    <div class="f" style="margin-top:10px">${field('Sudgröße (L, im Gärtank)',inp('batch',rc,{type:'number'}),'sud')}${field('Kochzeit (min)',inp('boilTime',rc,{type:'number'}))}${field('Gesamteffizienz (%)',inp('eff',rc,{type:'number'}),'eff')}</div>
+    <div class="row small" style="margin-top:8px"><span class="mute">Auf andere Menge umrechnen:</span><input type="number" id="scaleTo" placeholder="Liter" style="width:90px"><button class="ghost" onclick="SH.scale()">Skalieren</button></div>
+    <div class="kv small" style="margin-top:12px" id="volkv"></div>
+  </div>
+  <div class="card"><div class="picture"><div id="bigglass"></div><div><div class="big" id="bigabv"></div><div class="mute small" id="bigsub"></div></div></div><div id="stylebars" style="margin-top:12px"></div></div></div>
+
+  <div class="card" style="margin-bottom:18px"><h3>Hinweise zum Rezept${tip('hinweise')}</h3><div id="hintsbox"></div></div>
+  <div class="grid2">
+  <div class="card"><h3>Vergärbare Zutaten <span class="mute small" id="kgsum"></span><span class="sp"></span><button class="ghost" onclick="SH.addRow('fermentables')">+ Hinzufügen</button></h3>
+   <div class="scroll"><table class="it"><tr><th>Menge kg</th><th>Name</th><th class="n">EBC</th><th class="n">Pot. SG</th><th>Typ</th><th class="n">%</th><th></th></tr>
+   ${rc.fermentables.map((f,i)=>`<tr><td style="width:84px">${inp(`fermentables.${i}.kg`,rc,{type:'number'})}</td><td>${inp(`fermentables.${i}.name`,rc,{list:'dlF'})}</td><td style="width:70px">${inp(`fermentables.${i}.ebc`,rc,{type:'number'})}</td><td style="width:84px">${inp(`fermentables.${i}.pot`,rc,{type:'number'})}</td><td style="width:100px">${inp(`fermentables.${i}.type`,rc,{type:'select',opts:['Malz','Rohfrucht','Zucker','Extrakt']})}</td><td class="n" data-o="fp${i}"></td><td><button class="ghost" onclick="SH.delRow('fermentables',${i})" aria-label="Entfernen">✕</button></td></tr>`).join('')}</table></div>
+   <div class="kv small" style="margin-top:10px" id="gravkv"></div></div>
+
+  <div class="card"><h3>Hopfen${tip('ibu')} <span class="mute small" id="hopsum"></span><span class="sp"></span><button class="ghost" onclick="SH.addRow('hops')">+ Hinzufügen</button></h3>
+   <div class="scroll"><table class="it"><tr><th>g</th><th>Sorte</th><th class="n">α %</th><th>Verwendung</th><th class="n">Zeit</th><th class="n">IBU</th><th></th></tr>
+   ${rc.hops.map((h,i)=>`<tr><td style="width:76px">${inp(`hops.${i}.g`,rc,{type:'number'})}</td><td>${inp(`hops.${i}.name`,rc,{list:'dlH'})}</td><td style="width:66px">${inp(`hops.${i}.alpha`,rc,{type:'number'})}</td><td style="width:124px">${inp(`hops.${i}.use`,rc,{type:'select',opts:HOP_USES})}</td><td style="width:76px" title="${h.use==='Hopfenstopfen'?'Tage':'Minuten'}">${inp(`hops.${i}.time`,rc,{type:'number'})}</td><td class="n" data-o="hi${i}"></td><td><button class="ghost" onclick="SH.delRow('hops',${i})" aria-label="Entfernen">✕</button></td></tr>`).join('')}</table></div>
+   <p class="small mute">Zeit: Minuten beim Kochen und im Whirlpool, Tage beim Hopfenstopfen.</p><div class="kv small" id="hopkv"></div></div>
+
+  <div class="card"><h3>Sonstiges<span class="sp"></span><button class="ghost" onclick="SH.addRow('miscs')">+ Hinzufügen</button></h3>
+   <div class="scroll"><table class="it"><tr><th>Menge</th><th>Einheit</th><th>Name</th><th>Verwendung</th><th class="n">min</th><th></th></tr>
+   ${rc.miscs.map((m,i)=>`<tr><td style="width:76px">${inp(`miscs.${i}.amount`,rc,{type:'number'})}</td><td style="width:70px">${inp(`miscs.${i}.unit`,rc,{type:'select',opts:['g','ml','Stk']})}</td><td>${inp(`miscs.${i}.name`,rc,{list:'dlM'})}</td><td style="width:116px">${inp(`miscs.${i}.use`,rc,{type:'select',opts:MISC_USES})}</td><td style="width:66px">${inp(`miscs.${i}.time`,rc,{type:'number'})}</td><td><button class="ghost" onclick="SH.delRow('miscs',${i})" aria-label="Entfernen">✕</button></td></tr>`).join('')}</table></div></div>
+
+  <div class="card"><h3>Hefe${tip('hefe')}</h3><div class="f">${field('Name',inp('yeast.name',rc,{list:'dlY'}))}${field('Hersteller',inp('yeast.lab',rc))}${field('Vergärungsgrad %',inp('yeast.att',rc,{type:'number'}))}${field('Menge',inp('yeast.amount',rc,{type:'number'}))}${field('Einheit',inp('yeast.unit',rc,{type:'select',opts:['Pckg','g','ml']}))}</div><div class="kv small" style="margin-top:10px" id="fgkv"></div></div>
+
+  <div class="card"><h3>Maischplan${tip('rast')}<span class="sp"></span><select style="width:auto;font-size:14px" onchange="SH.loadProf('mash',this.value)">${profOpts('mash')}</select><button class="ghost" onclick="SH.addRow('mash')">+ Rast</button></h3>
+   <table class="it" style="min-width:0"><tr><th>Rast</th><th class="n">°C</th><th class="n">min</th><th></th></tr>${rc.mash.map((m,i)=>`<tr><td>${inp(`mash.${i}.name`,rc)}</td><td style="width:80px">${inp(`mash.${i}.temp`,rc,{type:'number'})}</td><td style="width:80px">${inp(`mash.${i}.min`,rc,{type:'number'})}</td><td><button class="ghost" onclick="SH.delRow('mash',${i})" aria-label="Entfernen">✕</button></td></tr>`).join('')}</table>
+   <div class="kv small" style="margin-top:10px" id="waterkv"></div><button class="ghost" onclick="SH.saveProf('mash')">Als Profil speichern</button></div>
+
+  <div class="card"><h3>Gärprofil${tip('gaer')}<span class="sp"></span><select style="width:auto;font-size:14px" onchange="SH.loadProf('ferm',this.value)">${profOpts('ferm')}</select><button class="ghost" onclick="SH.addRow('ferm')">+ Schritt</button></h3>
+   <table class="it" style="min-width:0"><tr><th>Schritt</th><th class="n">°C</th><th class="n">Tage</th><th></th></tr>${rc.ferm.map((m,i)=>`<tr><td>${inp(`ferm.${i}.name`,rc)}</td><td style="width:80px">${inp(`ferm.${i}.temp`,rc,{type:'number'})}</td><td style="width:80px">${inp(`ferm.${i}.days`,rc,{type:'number'})}</td><td><button class="ghost" onclick="SH.delRow('ferm',${i})" aria-label="Entfernen">✕</button></td></tr>`).join('')}</table>
+   <div class="f" style="margin-top:10px">${field('Karbonisierung (vol CO₂)',inp('carb',rc,{type:'number'}))}</div><div class="kv small" style="margin-top:8px" id="carbkv"></div><button class="ghost" onclick="SH.saveProf('ferm')">Als Profil speichern</button></div>
+  <div id="watercard">${waterCard(rc,c)}</div>
+  </div>
+  <div class="grid2" style="margin-top:18px"><div class="card"><h3>Notizen</h3>${inp('notes',rc,{type:'area'})}</div><div class="card"><h3>Einkaufsliste und Kosten</h3><div id="shopbox"></div></div></div>
+  ${rc.versions?.length?`<div class="card" style="margin-top:18px"><h3>Versionen</h3>${rc.versions.slice().reverse().map((v,i)=>{const k=rc.versions.length-1-i;const c2=calc(v.data,S.equipment[v.data.equipment]);return `<div class="step"><span style="flex:1"><b>${esc(v.label)}</b> — ${esc(fmtDate(v.at))} · STW ${r(c2.og)} °P · ${r(c2.ibu,0)} IBU · ${r(c2.abv)} %</span><button class="ghost" onclick="SH.restoreVersion(${k})">Wiederherstellen</button></div>`}).join('')}</div>`:''}`}
+function recipeField(el,o){ // fill defaults from catalog when a known name is picked
+  const m=el.dataset.p.match(/^(fermentables|hops|miscs)\.(\d+)\.name$/);
+  if(m){const it=o[m[1]][+m[2]];const cat={fermentables:'ferm',hops:'hop',miscs:'misc'}[m[1]];
+    if(!applyIng(cat,it,el.value)){const inv=Object.values(S.inventory).find(x=>x.cat===cat&&x.name.toLowerCase()===el.value.toLowerCase());if(inv){if(cat==='ferm'&&inv.ebc!=null)it.ebc=num(inv.ebc);if(cat==='hop'&&inv.alpha)it.alpha=num(inv.alpha)}}
+    const tr=el.closest('tr');tr.querySelectorAll('[data-p]').forEach(x=>{if(x!==el){const v=getPath(o,x.dataset.p);if(x.value!==String(v??''))x.value=v??''}})}
+  if(el.dataset.p==='yeast.name'){if(applyIng('yeast',o.yeast,el.value)){document.querySelector('[data-p="yeast.lab"]').value=o.yeast.lab;document.querySelector('[data-p="yeast.att"]').value=o.yeast.att}}
+  if(el.dataset.p==='equipment'){const e=S.equipment[el.value];if(e){o.batch=e.batch;o.boilTime=e.boilTime;o.eff=e.totalEff;['batch','boilTime','eff'].forEach(k=>document.querySelector(`[data-p="${k}"]`).value=o[k])}}}
+function kv(pairs){return pairs.map(([a,b,t])=>`<span>${esc(a)}${t?tip(t):''}</span><span>${esc(b)}</span>`).join('')}
+function updateRecipeCalc(){const rc=S.recipes[param];if(!rc||route!=='rezept')return;const c=recipeStats(rc);const set=(id,h)=>{const e=document.getElementById(id);if(e)e.innerHTML=h};
+  set('bigglass',glassSvg(c.ebc,110,146));set('bigabv',r(c.abv)+'%');
+  set('bigsub',`STW ${r(c.og)} °P · REx ${r(c.fg)} °P · ${r(c.ibu,0)} IBU · ${r(c.ebc,1)} EBC<br>${esc(rc.style||'')}`);
+  set('stylebars',stylePanel(rc,c));
+  set('volkv',kv([['Volumen vor Kochen (heiß)',r(c.preHot,2)+' L','heiss'],['Nach dem Kochen (heiß)',r(c.postHot,2)+' L'],['Gärtank vor Auffüllen',r(c.fermBefore,1)+' L'],['Abfüllmenge',r(c.bottle,1)+' L'],['Maische-Effizienz (Anlage)',r(c.eq.mashEff,1)+' %']]));
+  set('kgsum',`(${r(c.kg,2)} kg)`);
+  (rc.fermentables||[]).forEach((f,i)=>set('x',''));document.querySelectorAll('[data-o^=fp]').forEach(e=>{const i=+e.dataset.o.slice(2);e.textContent=c.kg?r(num(rc.fermentables[i]?.kg)/c.kg*100,1)+'%':''});
+  document.querySelectorAll('[data-o^=hi]').forEach(e=>{const i=+e.dataset.o.slice(2);e.textContent=c.hopIbu[i]?r(c.hopIbu[i],1):'–'});
+  set('gravkv',kv([['Stammwürze vor Kochen',r(c.preP)+' °P'],['Stammwürze nach Kochen',r(c.postP)+' °P'],['Stammwürze (Gärtank)',r(c.og)+' °P  ·  '+r(sgP(c.og),3),'stw'],['Farbe',r(c.ebc,1)+' EBC','ebc']]));
+  set('hopsum',`(${r((rc.hops||[]).reduce((a,h)=>a+num(h.g),0),0)} g)`);
+  set('hopkv',kv([['IBU (Tinseth)',r(c.ibu,0),'ibu'],['BU/GU',r(c.buGu,2),'bugu'],['Aromahopfen',r(c.aromaGl,2)+' g/L'],['Stopfhopfen',r(c.dryGl,2)+' g/L'],['Whirlpool-Temperatur',r(c.eq.whirlTemp,0)+' °C']]));
+  set('fgkv',kv([['Restextrakt (geschätzt)',r(c.fg)+' °P','rex'],['Scheinbarer Vergärungsgrad',r(c.att,1)+' %','vg'],['Alkohol',r(c.abv)+' %'],['Energie',r(c.kcal*4.184,0)+' kJ / '+r(c.kcal,0)+' kcal je 100 ml']]));
+  set('waterkv',kv([['Einmaischtemperatur',r(c.strike)+' °C','einmaisch'],['Hauptguss',r(c.water.main,2)+' L','hauptguss'],['Nachguss @ '+r(c.eq.spargeTemp,0)+' °C',r(c.water.sparge,2)+' L','nachguss'],['Wasser gesamt',r(c.water.total,2)+' L'],['Maischevolumen',r(c.water.mashVol,1)+' L']]));
+  set('hintsbox',hintsHtml(recipeHints(rc,c)));set('shopbox',shopHtml(rc,c));
+  {const wc=document.getElementById('watercard');if(wc&&!wc.contains(document.activeElement))wc.innerHTML=waterCard(rc,c)}
+  const ct=(rc.ferm||[]).at(-1);const tc=ct?num(ct.temp):4;set('carbkv',kv([['Fass: Druck bei 4 °C',r(kegBar(num(rc.carb),4),2)+' bar'],['Flasche: Speisezucker',r(Math.max(0,num(rc.carb)-residualCO2(Math.max(tc,0)))*4*c.bottle,0)+' g für '+r(c.bottle,0)+' L']]))}
+function addRow(k){const rc=S.recipes[param];const def={fermentables:{kg:1,name:'',ebc:4,pot:1.037,type:'Malz'},hops:{g:20,name:'',alpha:8,use:'Kochen',time:60},miscs:{amount:10,unit:'g',name:'',use:'Kochen',time:10},mash:{name:'Rast',temp:72,min:20},ferm:{name:'Schritt',temp:4,days:2}}[k];rc[k].push(def);save('recipes',param);render()}
+function delRow(k,i){const rc=S.recipes[param];rc[k].splice(i,1);save('recipes',param);render()}
+function copyRecipe(id){const n=clone(S.recipes[id]);n.name+=' (Kopie)';n.created=new Date().toISOString();const nid=uid();S.recipes[nid]=n;save('recipes',nid);go('r-'+nid)}
+
+// ---------- Batches ----------
+function brewRecipe(id){const rc=S.recipes[id];const bid=uid();const no=num(S.meta.nextBatch)||1;S.meta.nextBatch=no+1;saveMeta();
+  S.batches[bid]={no,name:'Sud',status:'plan',brewer:rc.author||'',brewDate:today(),recipe:clone(rc),recipeId:id,eq:clone(S.equipment[rc.equipment]||EQ_DEF),measured:{},readings:[],log:[{at:new Date().toISOString(),text:'Sud angelegt'}],checks:{},rating:0,taste:'',notes:'',deducted:false,created:new Date().toISOString()};
+  save('batches',bid);go('s-'+bid)}
+function vBatches(){const groups=STATUS.map(([k,l])=>[k,l,Object.entries(S.batches).filter(([,b])=>b.status===k).sort((a,b)=>b[1].no-a[1].no)]).filter(g=>g[2].length);
+  return `<div class="row"><h1>Sude</h1><span class="sp"></span><span class="mute small">Neuen Sud legst du in einem Rezept über „Sud anlegen“ an.</span></div>
+  ${groups.length?groups.map(([k,l,arr])=>`<h2 style="margin:22px 0 10px">${l} <span class="mute small">(${arr.length})</span></h2><div class="list">${arr.map(([id,b])=>{const c=calc(b.recipe,b.eq);const m=b.measured||{};const og=num(m.og)||c.og,fg=num(m.fg)||c.fg;return `<a class="item" href="#s-${id}">${glassSvg(c.ebc)}<div style="flex:1"><div><span class="pill">#${b.no}</span> <b>${esc(b.recipe.name)}</b> <span class="mute">— ${esc(b.brewer)}</span></div><div class="small mute">${esc(b.recipe.style||'')} · ${esc(b.brewDate||'')}</div></div><div class="stats"><span>ALK. <b>${r(m.og&&m.fg?abvOf(og,fg):c.abv)}%</b></span><span>STW <b>${r(og)} °P</b></span><span>REx <b>${r(fg)} °P</b></span></div></a>`}).join('')}</div>`).join(''):`<div class="empty">Noch keine Sude. Öffne ein Rezept und tippe auf „Sud anlegen“.</div>`}`}
+function measuredStats(b,c){const m=b.measured||{};const st={};
+  if(m.og&&m.fg){st.abv=abvOf(num(m.og),num(m.fg));st.att=(1-(sgP(num(m.fg))-1)/(sgP(num(m.og))-1))*100}
+  if(m.preP&&m.preVol)st.mashEff=extOf(num(m.preP),num(m.preVol)/1.04)/(c.pot||1)*100;
+  if(m.og&&m.fermVol)st.totEff=extOf(num(m.og),num(m.fermVol))/(c.pot||1)*100;
+  return st}
+const MEAS=[['mashPh','Maische-pH',''],['preVol','Volumen vor Kochen (heiß)','L'],['preP','Stammwürze vor Kochen','°P'],['postP','Stammwürze nach Kochen','°P'],['postVol','Kochkessel nach Kochen (heiß)','L'],['og','Stammwürze (Gärtank)','°P'],['topUp','Auffüllmenge Gärtank','L'],['fermVol','Gärtank-Volumen','L'],['fg','Restextrakt','°P'],['bottleVol','Abfüllmenge','L'],['carbTemp','Temperatur Karbonisierung','°C']];
+function measCard(b,keys){return `<div class="card"><h3>Gemessene Werte</h3><div class="f">${MEAS.filter(x=>keys.includes(x[0])).map(([k,l,u])=>field(l+(u?' ('+u+')':''),inp('measured.'+k,b,{type:'number'}))).join('')}</div><div class="kv small" style="margin-top:12px" data-o="mstats"></div></div>`}
+function compareTable(b,c){const m=b.measured||{};const st=measuredStats(b,c);
+  const rows=[['Stammwürze vor Kochen',c.preP,m.preP,' °P'],['Stammwürze nach Kochen',c.postP,m.postP,' °P'],['Stammwürze',c.og,m.og,' °P'],['Restextrakt',c.fg,m.fg,' °P'],['Volumen vor Kochen (heiß)',c.preHot,m.preVol,' L'],['Gärtank-Volumen',c.fermBefore+num(c.eq.topUp),m.fermVol,' L'],['Abfüllmenge',c.bottle,m.bottleVol,' L'],['Alkohol',c.abv,st.abv,' %'],['Scheinbarer Vergärungsgrad',c.att,st.att,' %'],['Maische-Effizienz',c.eq.mashEff,st.mashEff,' %'],['Gesamteffizienz',num(b.recipe.eff||c.eq.totalEff),st.totEff,' %']];
+  return `<div class="scroll"><table><tr><th>Wert</th><th class="n">Rezept</th><th class="n">Sud</th><th class="n">Δ</th></tr>${rows.map(([l,a,v,u])=>{const has=v!==undefined&&v!==''&&v!==null&&num(v)!==0;const d=has?num(v)-a:0;return `<tr><td>${l}</td><td class="n">${r(a)}${u}</td><td class="n">${has?r(num(v))+u:'–'}</td><td class="n" style="color:${has&&Math.abs(d)>0.05?(d<0?'var(--bad)':'var(--hop)'):'inherit'}">${has?(d>0?'+':'')+r(d):''}</td></tr>`}).join('')}</table></div>`}
+function vBatch(){const b=S.batches[param];if(!b)return `<div class="empty">Sud nicht gefunden. <a href="#sude">Zur Liste</a></div>`;
+  const tab=sub.tab&&sub.tabFor===param?sub.tab:(b.status==='arch'?'done':b.status);
+  bindCtx={col:'batches',id:param,onChange:()=>updateBatchCalc()};
+  const c=calc(b.recipe,b.eq);afterFns.push(updateBatchCalc);
+  const rc=b.recipe;const stIdx=STATUS.findIndex(s=>s[0]===tab);
+  const head=`<div class="row"><a href="#sude" class="mute">← Sude</a><span class="sp"></span><button onclick="SH.protocol()">Brauprotokoll</button><button onclick="SH.del(this,'batches','${param}','#sude')" class="danger">Löschen</button></div>
+  <div class="row" style="margin-top:10px">${glassSvg(c.ebc,40,54)}<div><h1>#${b.no} ${esc(rc.name)}</h1><div class="mute">${esc(STATUS.find(s=>s[0]===b.status)?.[1]||'')} · ${esc(rc.style||'')} · ALK. ${r(c.abv)}% · STW ${r(c.og)} °P · ${r(c.ibu,0)} IBU</div></div></div>
+  <div class="tabs">${STATUS.slice(0,4).map(([k,l])=>`<button class="${k===tab?'on':''}" onclick="SH.batchTab('${k}')">${l}</button>`).join('')}</div>
+  ${b.status!==tab&&tab!=='arch'?`<button class="pri" style="width:100%;margin-bottom:14px" onclick="SH.setStatus('${tab}')">Status auf „${STATUS[stIdx][1]}“ setzen</button>`:''}
+  ${b.status==='done'&&tab==='done'?`<button style="width:100%;margin-bottom:14px" onclick="SH.setStatus('arch')">Archivieren</button>`:''}`;
+  let body='';
+  if(tab==='plan'){
+    const rows=[...rc.fermentables.map(f=>['ferm',f.name,num(f.kg),'kg']),...Object.values(rc.hops.reduce((a,h)=>{const k=h.name.toLowerCase();a[k]=a[k]||{n:h.name,g:0};a[k].g+=num(h.g);return a},{})).map(h=>['hop',h.n,h.g,'g']),...rc.miscs.map(m=>['misc',m.name,num(m.amount),m.unit]),['yeast',rc.yeast.name,num(rc.yeast.amount),rc.yeast.unit]].filter(x=>x[1]);
+    body=`<div class="grid2"><div class="card"><h3>Sud</h3><div class="f">${field('Name',inp('name',b))}${field('Brauer/in',inp('brewer',b))}${field('Braudatum',inp('brewDate',b,{type:'date'}))}</div>
+      <div class="note">Der Sud enthält eine Kopie des Rezepts. Änderungen am Rezept wirken sich nicht auf diesen Sud aus. <button class="ghost" onclick="SH.openBatchRecipe()">Rezept öffnen</button></div>
+      <div class="kv small">${kv([['Hauptguss',r(c.water.main,2)+' L @ '+r(c.strike)+' °C'],['Nachguss',r(c.water.sparge,2)+' L @ '+r(c.eq.spargeTemp,0)+' °C'],['Wasser gesamt',r(c.water.total,2)+' L'],['Anlage',c.eq.name||'—']])}</div></div>
+      <div class="card"><h3>Lager<span class="sp"></span>${b.deducted?`<button class="ghost" onclick="SH.deduct(-1)">Rückgängig</button>`:`<button class="ghost" onclick="SH.deduct(1)">Aus Lager abbuchen</button>`}</h3>${b.deducted?'<p class="small" style="color:var(--hop)">Zutaten wurden aus dem Lager abgebucht.</p>':''}
+      <div class="scroll"><table><tr><th>Zutat</th><th class="n">Rezept</th><th class="n">Bestand</th></tr>${rows.map(([cat,n,a,u])=>{const inv=Object.values(S.inventory).find(x=>x.cat===cat&&x.name.toLowerCase()===String(n).toLowerCase());const short=!inv||(!b.deducted&&num(inv.amount)<a);return `<tr><td>${esc(n)}</td><td class="n">${r(a,a<10?2:0)} ${esc(u)}</td><td class="n" style="${short?'color:var(--bad)':''}">${inv?r(num(inv.amount),2)+' '+esc(inv.unit):'nicht im Lager'}</td></tr>`}).join('')}</table></div></div></div>`;
+  } else if(tab==='brew'){
+    const steps=brewSteps(rc,c);
+    body=`<div class="grid2"><div class="card"><h3>Brautag</h3>${steps.map((s,i)=>`<label class="step ${b.checks?.['s'+i]?'done':''}" style="color:var(--ink);font-size:15px"><input type="checkbox" data-p="checks.s${i}" ${b.checks?.['s'+i]?'checked':''} onchange="this.parentNode.classList.toggle('done',this.checked)"><span>${s}</span></label>`).join('')}</div>
+     <div style="display:grid;gap:18px;align-content:start"><div class="card"><h3>Kochtimer</h3><div class="timer" id="tmr">${String(c.boil).padStart(2,'0')}:00</div><div class="row" style="margin:10px 0"><button class="pri" onclick="SH.timer('start')" id="tbtn">Start</button><button onclick="SH.timer('reset')">Zurücksetzen</button></div><div id="tnext" class="small"></div></div>
+     ${measCard(b,['mashPh','preVol','preP','postP','postVol','og','topUp','fermVol'])}</div></div>`;
+    afterFns.push(()=>tickTimer());
+  } else if(tab==='ferm'){
+    const start=b.fermStart||b.brewDate||today();let d=0;
+    body=`<div class="grid2"><div style="display:grid;gap:18px;align-content:start"><div class="card"><h3>Gärprofil</h3><div class="f">${field('Gärung Start',inp('fermStart',b,{type:'date'}))}${field('Abfülldatum',inp('bottleDate',b,{type:'date'}))}</div>
+      ${rc.ferm.map(f=>{const s=addDays(start,d);d+=num(f.days);return `<div class="step"><span><b>${s}</b> — ${esc(f.name)} — ${r(num(f.temp),0)} °C — ${r(num(f.days),0)} Tage</span></div>`}).join('')}
+      ${rc.hops.filter(h=>h.use==='Hopfenstopfen').map(h=>`<div class="step"><span>${r(num(h.g),0)} g ${esc(h.name)} stopfen — ${r(num(h.time),0)} Tage</span></div>`).join('')}
+      <div class="step"><span>${esc(rc.yeast.amount)} ${esc(rc.yeast.unit)} ${esc(rc.yeast.name)}</span></div></div>
+      <div class="card"><h3>Messwerte Gärung<span class="sp"></span></h3><div class="fig" id="fchart"></div>
+       <div class="f" style="margin-top:10px">${field('Datum',`<input type="date" id="rdDate" value="${today()}">`)}${field('°P',`<input type="number" step="any" id="rdP">`)}${field('°C',`<input type="number" step="any" id="rdT">`)}<div style="align-self:end"><button class="pri" style="width:100%" onclick="SH.addReading()">Messwert hinzufügen</button></div></div>
+       ${(b.readings||[]).length?`<div class="scroll" style="margin-top:10px"><table><tr><th>Datum</th><th class="n">°P</th><th class="n">°C</th><th></th></tr>${b.readings.map((x,i)=>`<tr><td>${esc(x.date)}</td><td class="n">${r(num(x.p))}</td><td class="n">${x.t!==''&&x.t!=null?r(num(x.t)):'–'}</td><td><button class="ghost" onclick="SH.delReading(${i})" aria-label="Entfernen">✕</button></td></tr>`).join('')}</table></div>`:''}</div></div>
+      <div style="display:grid;gap:18px;align-content:start">${measCard(b,['og','topUp','fermVol','fg','bottleVol','carbTemp'])}
+      <div class="card"><h3>Karbonisierung</h3><div class="kv small" data-o="carb"></div></div></div></div>`;
+    afterFns.push(()=>drawFerm(b));
+  } else {
+    body=`<div class="grid2"><div style="display:grid;gap:18px;align-content:start"><div class="card"><h3>Geschmack</h3>${field('Bewertung (0–5)',`<input type="range" min="0" max="5" step="0.5" data-p="rating" value="${num(b.rating)}" oninput="this.nextElementSibling.textContent=this.value">`+`<b>${num(b.rating)}</b>`)}<div style="margin-top:10px">${field('Anmerkungen zum Geschmack',inp('taste',b,{type:'area'}))}</div></div>
+     ${measCard(b,['og','fg','fermVol','bottleVol'])}</div>
+     <div class="card"><h3>Zusammenfassung: Rezept gegen Sud</h3><div data-o="cmp">${compareTable(b,c)}</div></div></div>`;
+  }
+  const log=`<div class="grid2" style="margin-top:18px"><div class="card"><h3>Protokoll</h3><div class="row"><input id="logTxt" placeholder="z. B. 300 g Mosaic gestopft" style="flex:1"><button onclick="SH.addLog()">Eintragen</button></div>${(b.log||[]).slice().reverse().map(l=>`<div class="step"><span><b>${esc(fmtDate(l.at))}</b> — ${esc(l.text)}</span></div>`).join('')}</div><div class="card"><h3>Sud-Notizen</h3>${inp('notes',b,{type:'area'})}</div></div>`;
+  return head+body+log}
+function brewSteps(rc,c){const s=[];const m=rc.mash||[];
+  s.push(`Erhitze ${r(c.water.main,2)} L Hauptguss auf ${r(c.strike)} °C`);
+  s.push(`Einmaischen: ${rc.fermentables.filter(f=>f.type!=='Zucker'&&f.type!=='Extrakt').map(f=>esc(r(num(f.kg),2)+' kg '+f.name)).join(', ')}`);
+  rc.miscs.filter(x=>x.use==='Maischen').forEach(x=>s.push(`Maischezusatz: ${esc(x.amount+' '+x.unit+' '+x.name)}`));
+  m.forEach(x=>s.push(`${esc(x.name)}: ${r(num(x.min),0)} min bei ${r(num(x.temp),0)} °C`));
+  rc.hops.filter(h=>h.use==='Vorderwürze').forEach(h=>s.push(`Vorderwürzehopfen: ${r(num(h.g),0)} g ${esc(h.name)}`));
+  s.push(`Nachguss mit ${r(c.water.sparge,2)} L @ ${r(c.eq.spargeTemp,0)} °C bis ${r(c.preHot,1)} L (heiß) vor dem Kochen`);
+  s.push(`Stammwürze vor dem Kochen messen (Ziel ${r(c.preP)} °P)`);
+  s.push(`Kochen ${r(c.boil,0)} min`);
+  [...rc.hops.filter(h=>h.use==='Kochen').map(h=>[num(h.time),`${r(num(h.g),0)} g ${esc(h.name)}`]),...rc.miscs.filter(x=>x.use==='Kochen').map(x=>[num(x.time),esc(x.amount+' '+x.unit+' '+x.name)])].sort((a,b)=>b[0]-a[0]).forEach(([t,txt])=>s.push(`Bei ${t} min Restkochzeit: ${txt}`));
+  const wh=rc.hops.filter(h=>h.use==='Whirlpool');if(wh.length)s.push(`Whirlpool bei ${r(c.eq.whirlTemp,0)} °C: ${wh.map(h=>r(num(h.g),0)+' g '+esc(h.name)+' ('+r(num(h.time),0)+' min)').join(', ')}`);
+  s.push(`Kühlen auf ${r(num((rc.ferm[0]||{}).temp),0)} °C und ${r(c.fermBefore,1)} L in den Gärtank${num(c.eq.topUp)?`, mit ${r(num(c.eq.topUp),1)} L auffüllen`:''}`);
+  s.push(`Stammwürze messen (Ziel ${r(c.og)} °P), Hefe anstellen: ${esc(rc.yeast.amount+' '+rc.yeast.unit+' '+rc.yeast.name)}`);
+  return s}
+let T={left:null,run:false,int:null};
+function tickTimer(){const b=S.batches[param];if(!b||route!=='sud')return;const c=calc(b.recipe,b.eq);if(T.left==null||T.for!==param){T.left=c.boil*60;T.for=param}
+  const e=$('#tmr');if(!e)return;const mm=Math.floor(T.left/60),ss=Math.floor(T.left%60);e.textContent=String(mm).padStart(2,'0')+':'+String(ss).padStart(2,'0');
+  const btn=$('#tbtn');if(btn)btn.textContent=T.run?'Pause':'Start';
+  const adds=[...b.recipe.hops.filter(h=>h.use==='Kochen').map(h=>[num(h.time),r(num(h.g),0)+' g '+h.name]),...b.recipe.miscs.filter(x=>x.use==='Kochen').map(x=>[num(x.time),x.amount+' '+x.unit+' '+x.name])].sort((a,b)=>b[0]-a[0]);
+  const next=adds.find(a=>a[0]*60<T.left);const due=adds.filter(a=>a[0]*60>=T.left&&a[0]*60<T.left+60);
+  const n=$('#tnext');if(n)n.innerHTML=(due.length?`<div class="note"><b>Jetzt zugeben:</b> ${due.map(d=>esc(d[1])).join(', ')}</div>`:'')+(next?`Nächste Zugabe bei ${next[0]} min: ${esc(next[1])}`:'Keine weiteren Zugaben')}
+function timer(a){if(a==='reset'){clearInterval(T.int);T.run=false;T.left=null;tickTimer();return}
+  if(T.run){clearInterval(T.int);T.run=false}else{T.run=true;let last=Date.now();T.int=setInterval(()=>{const now=Date.now();T.left=Math.max(0,T.left-(now-last)/1000);last=now;if(T.left<=0){clearInterval(T.int);T.run=false;toast('Kochen beendet')}tickTimer()},250)}tickTimer()}
+function updateBatchCalc(){const b=S.batches[param];if(!b||route!=='sud')return;const c=calc(b.recipe,b.eq);const st=measuredStats(b,c);
+  document.querySelectorAll('[data-o=mstats]').forEach(e=>e.innerHTML=kv([['Alkohol',st.abv!=null?r(st.abv)+' %':'–'],['Scheinbarer Vergärungsgrad',st.att!=null?r(st.att,1)+' %':'–'],['Maische-Effizienz',st.mashEff!=null?r(st.mashEff,1)+' %':'–'],['Gesamteffizienz',st.totEff!=null?r(st.totEff,1)+' %':'–']]));
+  document.querySelectorAll('[data-o=cmp]').forEach(e=>e.innerHTML=compareTable(b,c));
+  const m=b.measured||{};const tc=num(m.carbTemp)||4;const vols=num(b.recipe.carb)||2.4;const vol=num(m.bottleVol)||c.bottle;
+  document.querySelectorAll('[data-o=carb]').forEach(e=>e.innerHTML=kv([['Ziel',r(vols,1)+' vol CO₂'],['Fass: Druck bei '+r(tc,0)+' °C',r(kegBar(vols,tc),2)+' bar, etwa 1 Woche'],['Flasche: Speisezucker',r(Math.max(0,vols-residualCO2(tc))*4*vol,0)+' g für '+r(vol,0)+' L']]))}
+function drawFerm(b){const box=$('#fchart');if(!box)return;const pts=(b.readings||[]).filter(x=>x.date).sort((a,b)=>a.date.localeCompare(b.date));
+  const draw=()=>{const W=box.clientWidth,H=box.clientHeight;if(!pts.length){box.innerHTML='<div class="empty small">Füge Messwerte hinzu, um ein Gärdiagramm zu sehen.</div>';return}
+    const t0=new Date(pts[0].date).getTime();const xs=pts.map(p=>(new Date(p.date).getTime()-t0)/864e5);const maxX=Math.max(1,...xs);const ys=pts.map(p=>num(p.p));const maxY=Math.max(num(b.measured?.og)||0,...ys)+1;
+    const L=36,R=12,Tp=10,B=24;const X=x=>L+x/maxX*(W-L-R),Y=y=>Tp+(1-y/maxY)*(H-Tp-B);
+    let g='';for(let i=0;i<=4;i++){const y=maxY*i/4;g+=`<line x1="${L}" x2="${W-R}" y1="${Y(y)}" y2="${Y(y)}" stroke="var(--line)"/><text x="${L-6}" y="${Y(y)+4}" text-anchor="end">${r(y,0)}</text>`}
+    g+=`<text x="${W-R}" y="${H-6}" text-anchor="end">Tag ${r(maxX,0)}</text><text x="${L}" y="${H-6}">Tag 0</text>`;
+    const tp=pts.filter(p=>p.t!==''&&p.t!=null);const maxT=Math.max(30,...tp.map(p=>num(p.t)));
+    if(tp.length>1)g+=`<polyline fill="none" stroke="var(--hop)" stroke-width="1.5" stroke-dasharray="4 3" points="${tp.map(p=>X((new Date(p.date)-t0)/864e5)+','+(Tp+(1-num(p.t)/maxT)*(H-Tp-B))).join(' ')}"/>`;
+    g+=`<polyline fill="none" stroke="var(--amber)" stroke-width="3" points="${xs.map((x,i)=>X(x)+','+Y(ys[i])).join(' ')}"/>`+xs.map((x,i)=>`<circle cx="${X(x)}" cy="${Y(ys[i])}" r="4" fill="var(--amber)"/>`).join('');
+    const li=ys.length-1;g+=`<text x="${Math.min(X(xs[li]),W-60)}" y="${Y(ys[li])-10}" style="fill:var(--ink);font-weight:600">${r(ys[li])} °P</text>`;
+    box.innerHTML=`<svg viewBox="0 0 ${W} ${H}">${g}</svg>`};
+  draw();const ro=new ResizeObserver(draw);ro.observe(box)}
+
+// ---------- Inventory ----------
+const INV_CATS=[['ferm','Vergärbare Zutaten','kg'],['hop','Hopfen','g'],['misc','Sonstige Zutaten','g'],['yeast','Hefe','Pckg']];
+function vInventory(){bindCtx=null;
+  return `${datalists()}<div class="row"><h1>Lager</h1></div><div class="grid2" style="margin-top:16px">${INV_CATS.map(([k,l,u])=>{const items=Object.entries(S.inventory).filter(([,x])=>x.cat===k).sort((a,b)=>a[1].name.localeCompare(b[1].name));
+   return `<div class="card"><h3>${l} <span class="mute small">(${items.length})</span><span class="sp"></span><button class="ghost" onclick="SH.addInv('${k}')">+ Hinzufügen</button></h3>
+   <div class="scroll"><table class="it"><tr><th class="n">Bestand</th><th>Einh.</th><th>Name</th><th class="n">${k==='ferm'?'EBC':k==='hop'?'α %':k==='yeast'?'Vergär. %':''}</th><th class="n">€ je Einheit${tip('preis')}</th><th></th></tr>
+   ${items.map(([id,x])=>`<tr><td style="width:90px"><input type="number" step="any" value="${esc(x.amount)}" onchange="SH.setInv('${id}','amount',this.value)" style="${num(x.amount)<0?'color:var(--bad)':''}"></td><td style="width:70px"><select onchange="SH.setInv('${id}','unit',this.value)">${['kg','g','ml','Pckg','Stk'].map(o=>`<option${o===x.unit?' selected':''}>${o}</option>`).join('')}</select></td><td><input value="${esc(x.name)}" list="${{ferm:'dlF',hop:'dlH',misc:'dlM',yeast:'dlY'}[k]}" onchange="SH.setInv('${id}','name',this.value)"></td><td style="width:74px">${k!=='misc'?`<input type="number" step="any" value="${esc(k==='ferm'?x.ebc:k==='hop'?x.alpha:x.att)}" onchange="SH.setInv('${id}','${k==='ferm'?'ebc':k==='hop'?'alpha':'att'}',this.value)">`:''}</td><td style="width:84px"><input type="number" step="any" value="${esc(x.price??'')}" placeholder="0,00" onchange="SH.setInv('${id}','price',this.value)"></td><td><button class="ghost" onclick="SH.del(this,'inventory','${id}')" aria-label="Entfernen">✕</button></td></tr>`).join('')}</table></div>${items.length?'':'<p class="mute small">Leer.</p>'}</div>`}).join('')}</div>`}
+function addInv(k){const id=uid();const u=INV_CATS.find(c=>c[0]===k)[2];S.inventory[id]={cat:k,name:'',amount:0,unit:u};save('inventory',id);render()}
+function setInv(id,f,v){const x=S.inventory[id];x[f]=['amount','ebc','alpha','att','price'].includes(f)?num(v):v;
+  if(f==='name'){const g=findIng(x.cat,v);if(g){if(x.cat==='ferm'){x.ebc=num(g.ebc);x.pot=num(g.pot)}if(x.cat==='hop')x.alpha=num(g.a);if(x.cat==='yeast')x.att=num(g.att);if(x.cat==='misc'&&g.u)x.unit=g.u;save('inventory',id);render();return}}
+  save('inventory',id)}
+
+// ---------- Ingredient database ----------
+const ICATS=[['ferm','Malze & Zucker'],['hop','Hopfen'],['yeast','Hefen'],['misc','Sonstiges']];
+const IHEAD={ferm:['Name','Hersteller','EBC','Pot. SG','Typ'],hop:['Sorte','Herkunft','α typ.','α Bereich','β Bereich','Einsatz'],yeast:['Hefe','Hersteller','Typ','Form','Vergärung','Temperatur','Flockung'],misc:['Name','Art','Einheit','Verwendung']};
+const IFIELDS={ferm:[['n','text'],['m','text'],['ebc','number'],['pot','number'],['t',['Malz','Rohfrucht','Zucker','Extrakt']]],hop:[['n','text'],['o','text'],['a','number']],yeast:[['n','text'],['m','text'],['c','text'],['att','number'],['t',['Ale','Lager','Weizen','Belgisch','Saison','Kveik']],['f',['Trocken','Flüssig']]],misc:[['n','text'],['t','text'],['u',['g','ml','Stk']],['use',MISC_USES]]};
+function ingRow(cat,x){return {ferm:[x.n,x.m,r(num(x.ebc),1)+(x.r?` (${x.r[0]}–${x.r[1]})`:''),r(num(x.pot),3),x.t],hop:[x.n,x.o,r(num(x.a),1)+' %',x.r?x.r[0]+'–'+x.r[1]+' %':'',x.b&&x.b[0]!=null?x.b[0]+'–'+x.b[1]+' %':'',x.p],yeast:[[x.c,x.n].filter(Boolean).join(' '),x.m,x.t,x.f,x.ar?x.ar[0]+'–'+x.ar[1]+' %':r(num(x.att),0)+' %',x.tr?x.tr[0]+'–'+x.tr[1]+' °C':'',x.fl],misc:[x.n,x.t,x.u,x.use]}[cat]}
+function ingTable(){const cat=sub.icat||'ferm';const q=(sub.iq||'').toLowerCase();
+  const list=allIng(cat).filter(x=>!q||[x.n,x.m,x.o,x.c,x.t,x.p].join(' ').toLowerCase().includes(q));
+  const own=list.filter(x=>x.own),base=list.filter(x=>!x.own);
+  const ownRows=own.map(x=>`<tr><td colspan="${IHEAD[cat].length}"><div class="f">${IFIELDS[cat].map(([k,t])=>Array.isArray(t)?`<select onchange="SH.setIng('${x.own}','${k}',this.value)">${t.map(o=>`<option${o===x[k]?' selected':''}>${o}</option>`).join('')}</select>`:`<input type="${t}" ${t==='number'?'step="any"':''} placeholder="${{n:'Name',m:'Hersteller',o:'Herkunft',c:'Code',ebc:'EBC',pot:'Pot. SG',a:'Alpha %',att:'Vergärung %',t:'Art'}[k]||k}" value="${esc(x[k]??'')}" onchange="SH.setIng('${x.own}','${k}',this.value)">`).join('')}</div></td><td class="n"><span class="pill g">eigene</span><button class="ghost danger" onclick="SH.del(this,'ingredients','${x.own}')" aria-label="Löschen">✕</button></td></tr>`).join('');
+  const shown=base.slice(0,400);
+  return `<div class="scroll"><table><tr>${IHEAD[cat].map((h,i)=>`<th class="${i>1&&cat!=='misc'?'n':''}">${h}</th>`).join('')}<th></th></tr>${ownRows}
+  ${shown.map(x=>{const c=ingRow(cat,x);return `<tr>${c.map((v,i)=>`<td class="${i>1&&cat!=='misc'?'n':''}">${i===0?'<b>'+esc(v)+'</b>':esc(v??'')}</td>`).join('')}<td class="n"><button class="ghost" onclick="SH.ingToInv('${cat}',${esc(JSON.stringify(ingKey[cat](x)))})">+ Lager</button></td></tr>`}).join('')}</table></div>
+  ${list.length?'':'<p class="empty">Nichts gefunden.</p>'}`}
+function vIngredients(){bindCtx=null;const cat=sub.icat||'ferm';const n=ING.malts.length+ING.hops.length+ING.yeasts.length+ING.miscs.length;
+  return `<div class="row"><h1>Zutaten</h1><span class="sp"></span><span class="mute small">${n} Einträge aus Herstellerdaten, dazu ${Object.keys(S.ingredients).length} eigene</span></div>
+  <div class="tabs">${ICATS.map(([k,l])=>`<button class="${k===cat?'on':''}" onclick="SH.icat('${k}')">${l} (${allIng(k).length})</button>`).join('')}</div>
+  <div class="row" style="margin-bottom:12px"><input id="iq" placeholder="Suchen, z. B. Weyermann, Citra, Kveik…" value="${esc(sub.iq||'')}" oninput="SH.isearch(this.value)" style="flex:1"><button class="pri" onclick="SH.addIng()">+ Eigene Zutat</button></div>
+  <div id="ingtbl">${ingTable()}</div>
+  <p class="small mute" style="margin-top:14px">${esc(ING.note||'')} In Rezept und Lager werden diese Einträge beim Tippen vorgeschlagen und füllen die Werte automatisch aus.</p>`}
+function addIng(){const cat=sub.icat||'ferm';const id=uid();S.ingredients[id]={cat,n:'',...{ferm:{m:'',ebc:4,pot:1.037,t:'Malz'},hop:{o:'',a:8},yeast:{m:'',c:'',att:78,t:'Ale',f:'Trocken'},misc:{t:'',u:'g',use:'Kochen'}}[cat]};save('ingredients',id);render()}
+function setIng(id,k,v){const x=S.ingredients[id];x[k]=['ebc','pot','a','att'].includes(k)?num(v):v;save('ingredients',id)}
+function ingToInv(cat,key){if(Object.values(S.inventory).some(i=>i.cat===cat&&i.name.toLowerCase()===key.toLowerCase())){toast('Schon im Lager');return}
+  const g=findIng(cat,key);const id=uid();const it={cat,name:key,amount:0,unit:{ferm:'kg',hop:'g',yeast:'Pckg',misc:g?.u||'g'}[cat]};
+  if(g){if(cat==='ferm'){it.ebc=num(g.ebc);it.pot=num(g.pot)}if(cat==='hop')it.alpha=num(g.a);if(cat==='yeast')it.att=num(g.att)}
+  S.inventory[id]=it;save('inventory',id);toast('Im Lager angelegt')}
+function deduct(sign){const b=S.batches[param];const rc=b.recipe;const find=(cat,n)=>Object.entries(S.inventory).find(([,x])=>x.cat===cat&&x.name.toLowerCase()===String(n).toLowerCase());
+  const use=(cat,n,a)=>{const f=find(cat,n);if(f){f[1].amount=+(num(f[1].amount)-sign*a).toFixed(3);save('inventory',f[0])}};
+  rc.fermentables.forEach(f=>use('ferm',f.name,num(f.kg)));rc.hops.forEach(h=>use('hop',h.name,num(h.g)));rc.miscs.forEach(m=>use('misc',m.name,num(m.amount)));if(rc.yeast.name)use('yeast',rc.yeast.name,num(rc.yeast.amount));
+  b.deducted=sign>0;b.log.push({at:new Date().toISOString(),text:sign>0?'Zutaten aus dem Lager abgebucht':'Abbuchung rückgängig gemacht'});save('batches',param);render()}
+
+// ---------- Equipment ----------
+function vEquipList(){bindCtx=null;const l=Object.entries(S.equipment);
+  return `<div class="row"><h1>Anlagen</h1><span class="sp"></span><button class="pri" onclick="SH.newEq()">+ Neue Anlage</button></div><div class="list" style="margin-top:16px">${l.length?l.map(([id,e])=>`<a class="item" href="#a-${id}"><div style="flex:1"><b>${esc(e.name)}</b></div><div class="stats"><span><b>${r(num(e.batch),0)} L</b></span><span><b>${r(num(e.boilTime),0)}</b> min</span><span><b>${r(num(e.totalEff),0)}%</b> Gesamteffizienz</span></div></a>`).join(''):'<div class="empty">Noch keine Anlage angelegt.</div>'}</div>`}
+function newEq(){const id=uid();S.equipment[id]=clone(EQ_DEF);save('equipment',id);go('a-'+id)}
+const EQF=[['Allgemein',[['name','Name','text'],['boilTime','Kochzeit (min)'],['batch','Ausschlagmenge im Gärtank (L)'],['topUp','Auffüllmenge Gärtank (L)'],['altitude','Höhenlage (m)']]],['Verluste',[['evap','Verdampfung (L/Stunde)'],['trubLoss','Trub-/Kühlerverlust (L)'],['mashDead','Totraum Maischbottich (L)'],['mashLoss','Maischbottich-Verlust (L)'],['fermLoss','Gärtankverlust (L)']]],['Ausbeute',[['totalEff','Gesamteffizienz (%)'],['mashEff','Maische-Effizienz (%)'],['hopUtil','Hopfenausnutzung (%)'],['whirlTemp','Whirlpool-Temperatur (°C)']]],['Maische- und Nachgusswasser',[['absorption','Malz-Absorption (L/kg)'],['ratio','Wasser/Malz-Verhältnis (L/kg)'],['grainVol','Malzvolumen (L/kg)'],['mashMin','Min. Maischevolumen (L, 0 = ohne)'],['mashMax','Max. Maischevolumen (L, 0 = ohne)'],['tunCap','Wärmekapazität Maischbottich (L Wasser, 0 = vorgeheizt)'],['roomTemp','Raumtemperatur (°C)'],['spargeTemp','Nachguss-Temperatur (°C)'],['grainTemp','Malztemperatur (°C)']]]];
+function vEquip(){const e=S.equipment[param];if(!e)return `<div class="empty">Anlage nicht gefunden.</div>`;bindCtx={col:'equipment',id:param,onChange:()=>{const x=$('#eqsum');if(x&&!x.contains(document.activeElement))x.innerHTML=eqSummary(e)}};
+  return `<div class="row"><a href="#profile" class="mute">← Profile</a><span class="sp"></span><button class="danger" onclick="SH.del(this,'equipment','${param}','#profile')">Löschen</button></div><h1 style="margin:12px 0">${esc(e.name)}</h1>
+  <div class="grid2">${EQF.map(([t,fs])=>`<div class="card"><h3>${t}</h3><div class="f">${fs.map(([k,l,ty])=>field(l,inp(k,e,{type:ty||'number'}))).join('')}</div></div>`).join('')}</div>
+  <div id="eqsum" style="margin-top:18px">${eqSummary(e)}</div>`}
+function eqLearn(e){const L={tot:[],mash:[],evap:[],trub:[]};Object.values(S.batches).filter(b=>b.eq&&b.eq.name===e.name).forEach(b=>{const c=calc(b.recipe,b.eq);const st=measuredStats(b,c);const m=b.measured||{};
+  if(st.totEff>20&&st.totEff<100)L.tot.push(st.totEff);if(st.mashEff>20&&st.mashEff<100)L.mash.push(st.mashEff);
+  if(m.preVol&&m.postVol&&num(m.preVol)>num(m.postVol))L.evap.push((num(m.preVol)-num(m.postVol))/(c.boil/60));
+  if(m.postVol&&m.fermVol){const t=num(m.postVol)/1.04-(num(m.fermVol)-num(m.topUp));if(t>=0)L.trub.push(t)}});
+  const avg=a=>a.length?a.reduce((x,y)=>x+y,0)/a.length:null;return {tot:[avg(L.tot),L.tot.length],mash:[avg(L.mash),L.mash.length],evap:[avg(L.evap),L.evap.length],trub:[avg(L.trub),L.trub.length]}}
+function eqSummary(e){const kg=num(sub.eqkg)||Math.round(num(e.batch)*0.22)||5;const c=calc({fermentables:[{kg,pot:1.037,ebc:4}],hops:[],mash:[{temp:67}],yeast:{att:80},batch:e.batch},e);
+  const W=Math.max(c.water.total,c.preHot)||1;const bar=(l,v,col,sub2)=>`<div class="rng" style="grid-template-columns:minmax(120px,190px) minmax(0,1fr) 80px"><span>${l}</span><div class="trk" style="height:18px"><div style="position:absolute;inset:0 auto 0 0;width:${Math.max(0,v/W*100)}%;background:${col};border-radius:7px"></div></div><b class="n" style="text-align:right">${r(v,1)} L</b></div>${sub2||''}`;
+  const bt=100-num(e.altitude)*0.00335;const au=Math.pow(2,(num(e.whirlTemp)-100)/10)*100;const lr=eqLearn(e);
+  const sug=(lbl,val,n,key,fmt,unit)=>val[0]==null?`<tr><td>${lbl}</td><td class="n">${fmt(num(e[key]))} ${unit}</td><td class="n mute">keine Messwerte</td><td></td></tr>`:`<tr><td>${lbl}</td><td class="n">${fmt(num(e[key]))} ${unit}</td><td class="n"><b>${fmt(val[0])} ${unit}</b> <span class="mute small">aus ${val[1]} Sud${val[1]>1?'en':''}</span></td><td><button class="ghost" onclick="SH.eqApply('${key}',${val[0].toFixed(2)})">Übernehmen</button></td></tr>`;
+  return `<div class="grid2"><div class="card"><h3>Volumen-Ablauf<span class="sp"></span><span class="small mute" style="font-weight:400">bei</span><input type="number" step="any" value="${kg}" style="width:80px" onchange="SH.eqKg(this.value)"><span class="small mute" style="font-weight:400">kg Schüttung</span></h3>
+   ${bar('Wasser gesamt',c.water.total,'var(--hop)')}${bar('Hauptguss',c.water.main,'color-mix(in srgb,var(--hop) 70%,transparent)')}${bar('Nachguss',c.water.sparge,'color-mix(in srgb,var(--hop) 45%,transparent)')}${bar('Vor dem Kochen (heiß)',c.preHot,'var(--amber)')}${bar('Nach dem Kochen (heiß)',c.postHot,'var(--amber)')}${bar('Gärtank vor Auffüllen',c.fermBefore,'color-mix(in srgb,var(--amber) 70%,transparent)')}${bar('Abfüllung',c.bottle,'color-mix(in srgb,var(--amber) 45%,transparent)')}
+   <div class="kv small" style="margin-top:10px">${kv([['Maischevolumen',r(c.water.mashVol,1)+' L'+(num(e.mashMax)&&c.water.mashVol>=num(e.mashMax)-0.1?' (Grenze erreicht)':'')],['Einmaischtemperatur für 67 °C',r(c.strike,1)+' °C'],['Verluste gesamt',r(c.water.total-c.bottle,1)+' L']])}</div>
+   <p class="small mute">Volumen vor und nach dem Kochen heiß gerechnet, mit 4 % Ausdehnung.</p></div>
+   <div class="card"><h3>Berechnet aus der Anlage</h3><div class="kv small">${kv([['Siedetemperatur bei '+r(num(e.altitude),0)+' m',r(bt,1)+' °C'],['Hopfenausnutzung im Whirlpool bei '+r(num(e.whirlTemp),0)+' °C',r(au,0)+' % der Kochausnutzung'],['Läuterverlust (Effizienz Maische → gesamt)',r(num(e.mashEff)-num(e.totalEff),1)+' Prozentpunkte'],['Verdampfung',r(num(e.evap)/Math.max(c.preHot,1)*100,1)+' % pro Stunde']])}</div>
+   <h3 style="margin-top:16px">Gelernt aus euren Suden</h3><p class="small mute" style="margin:0 0 6px">Durchschnitt aus den Messwerten aller Sude auf dieser Anlage. Mit „Übernehmen“ setzt du den Wert in die Anlage.</p>
+   <div class="scroll"><table><tr><th>Wert</th><th class="n">Anlage</th><th class="n">Gemessen</th><th></th></tr>${sug('Gesamteffizienz',lr.tot,0,'totalEff',v=>r(v,1),'%')}${sug('Maische-Effizienz',lr.mash,0,'mashEff',v=>r(v,1),'%')}${sug('Verdampfung',lr.evap,0,'evap',v=>r(v,2),'L/h')}${sug('Trub-/Kühlerverlust',lr.trub,0,'trubLoss',v=>r(v,1),'L')}</table></div></div></div>`}
+
+// ---------- Profiles & styles ----------
+let PROF={mash:[],ferm:[],water:[]};
+const pP=sg=>r(pSg(sg),1);
+function allStyles(){const own=Object.entries(S.styles||{}).map(([id,x])=>Object.assign({own:id},x));return [...own,...STYLES]}
+const PCOL={mash:'mashProfiles',ferm:'fermProfiles',water:'waterProfiles'};
+function profOpts(kind){const own=Object.entries(S[PCOL[kind]]).map(([id,x])=>`<option value="o:${id}">${esc(x.name)} (eigenes)</option>`);const b=(PROF[kind]||[]).map((x,i)=>`<option value="b:${i}">${esc(x.name)}</option>`);return `<option value="">Profil laden…</option>${own.join('')}${b.join('')}`}
+function getProf(kind,v){if(!v)return null;const [t,k]=v.split(':');return t==='o'?S[PCOL[kind]][k]:(PROF[kind]||[])[+k]}
+function loadProf(kind,v){const p=getProf(kind,v);if(!p)return;const rc=S.recipes[param];if(kind==='water'){rc.water=clone(p)}else rc[kind]=clone(p.steps);save('recipes',param);render();toast('Profil „'+p.name+'“ geladen')}
+function saveProf(kind){const rc=S.recipes[param];const id=uid();S[PCOL[kind]][id]={name:(rc.name||'Rezept')+(kind==='mash'?' – Maischplan':' – Gärprofil'),steps:clone(rc[kind])};save(PCOL[kind],id);toast('Als eigenes Profil gespeichert (unter Profile umbenennbar)')}
+function newProf(kind){const id=uid();S[PCOL[kind]][id]=kind==='water'?{name:'Mein Wasser',ca:0,mg:0,na:0,cl:0,so4:0,hco3:0}:{name:'Neues Profil',steps:kind==='mash'?[{name:'Rast',temp:67,min:60}]:[{name:'Hauptgärung',temp:19,days:10}]};save(PCOL[kind],id);render()}
+function copyProf(kind,i){const id=uid();S[PCOL[kind]][id]=clone(PROF[kind][i]);S[PCOL[kind]][id].name+=' (Kopie)';save(PCOL[kind],id);render()}
+function setProf(col,id,path,v,isNum){setPath(S[col][id],path,isNum?num(v):v);save(col,id)}
+function profStep(col,id,i){const x=S[col][id];if(i<0)x.steps.push(col==='mashProfiles'?{name:'Rast',temp:72,min:20}:{name:'Schritt',temp:4,days:2});else x.steps.splice(i,1);save(col,id);render()}
+function newStyle(){const id=uid();S.styles[id]={name:'Eigener Stil',og:[1.044,1.052],fg:[1.008,1.012],ibu:[20,30],srm:[3,6],abv:[4.5,5.5]};save('styles',id);render()}
+function setStyle(id,k,i,v){const x=S.styles[id];if(k==='name')x.name=v;else{let n=num(v);if(k==='og'||k==='fg')n=+sgP(n).toFixed(4);if(k==='srm')n=+(n/1.97).toFixed(2);x[k][i]=n}save('styles',id)}
+const PTABS=[['anlagen','Anlagen'],['mash','Maischen'],['ferm','Gärung'],['water','Wasser'],['stile','Stile']];
+const IONS=[['ca','Ca'],['mg','Mg'],['na','Na'],['cl','Cl'],['so4','SO₄'],['hco3','HCO₃']];
+function vProfiles(){bindCtx=null;const t=sub.ptab||'anlagen';const tabs=`<div class="row"><h1>Profile</h1></div><div class="tabs">${PTABS.map(([k,l])=>`<button class="${k===t?'on':''}" onclick="SH.ptab('${k}')">${l}</button>`).join('')}</div>`;
+  if(t==='anlagen')return tabs+vEquipList().replace(/<h1>Anlagen<\/h1>/,'');
+  if(t==='mash'||t==='ferm'){const col=PCOL[t],u=t==='mash'?['min','Minuten']:['days','Tage'];
+    return tabs+`<div class="row"><h2>Eigene Profile</h2><span class="sp"></span><button class="pri" onclick="SH.newProf('${t}')">+ Neues Profil</button></div><div class="grid3" style="margin:12px 0 24px">${Object.entries(S[col]).map(([id,p])=>`<div class="card"><div class="row"><input value="${esc(p.name)}" onchange="SH.setProf('${col}','${id}','name',this.value)" style="flex:1;font-weight:600"><button class="ghost danger" onclick="SH.del(this,'${col}','${id}')" aria-label="Löschen">✕</button></div>
+      <table class="it" style="min-width:0;margin-top:8px"><tr><th>Schritt</th><th class="n">°C</th><th class="n">${u[1]}</th><th></th></tr>${p.steps.map((s,i)=>`<tr><td><input value="${esc(s.name)}" onchange="SH.setProf('${col}','${id}','steps.${i}.name',this.value)" style="min-width:90px"></td><td style="width:70px"><input type="number" step="any" value="${esc(s.temp)}" onchange="SH.setProf('${col}','${id}','steps.${i}.temp',this.value,1)"></td><td style="width:70px"><input type="number" step="any" value="${esc(s[u[0]])}" onchange="SH.setProf('${col}','${id}','steps.${i}.${u[0]}',this.value,1)"></td><td><button class="ghost" onclick="SH.profStep('${col}','${id}',${i})" aria-label="Entfernen">✕</button></td></tr>`).join('')}</table><button class="ghost" onclick="SH.profStep('${col}','${id}',-1)">+ Schritt</button></div>`).join('')||'<p class="mute">Noch keine eigenen Profile. Kopiere eines der Standardprofile oder speichere im Rezept den Maischplan als Profil.</p>'}</div>
+      <h2>Standardprofile</h2><div class="list" style="margin-top:12px">${(PROF[t]||[]).map((p,i)=>`<div class="item" style="cursor:default"><div style="flex:1"><b>${esc(p.name)}</b><div class="small mute">${p.steps.map(s=>esc(s.name)+' '+s.temp+' °C / '+s[u[0]]+' '+(t==='mash'?'min':'T.')).join(' → ')}</div></div><button onclick="SH.copyProf('${t}',${i})">Kopieren</button></div>`).join('')}</div>`}
+  if(t==='water'){const col='waterProfiles';const row=(p,id)=>`<tr>${id?`<td><input value="${esc(p.name)}" onchange="SH.setProf('${col}','${id}','name',this.value)" style="min-width:140px"></td>${IONS.map(([k])=>`<td style="width:70px"><input type="number" step="any" value="${esc(p[k])}" onchange="SH.setProf('${col}','${id}','${k}',this.value,1)"></td>`).join('')}<td><button class="ghost danger" onclick="SH.del(this,'${col}','${id}')" aria-label="Löschen">✕</button></td>`:`<td>${esc(p.name)}</td>${IONS.map(([k])=>`<td class="n">${p[k]}</td>`).join('')}<td></td>`}</tr>`;
+    return tabs+`<div class="row"><h2>Wasserprofile <span class="mute small">(mg/L)</span></h2><span class="sp"></span><button class="pri" onclick="SH.newProf('water')">+ Eigenes Wasser</button></div><p class="small mute">Trage die Werte deines Wasserversorgers ein. Im Rezept wählst du dann Brauwasser und Ziel und siehst, was die Salze bewirken.</p>
+    <div class="card"><div class="scroll"><table class="it" style="min-width:640px"><tr><th>Name</th>${IONS.map(([,l])=>`<th class="n">${l}</th>`).join('')}<th></th></tr>${Object.entries(S[col]).map(([id,p])=>row(p,id)).join('')}${(PROF.water||[]).map(p=>row(p)).join('')}</table></div></div>`}
+  const q=(sub.sq||'').toLowerCase();
+  return tabs+`<div class="row"><h2>Bierstile</h2><span class="sp"></span><button class="pri" onclick="SH.newStyle()">+ Eigener Stil</button></div><p class="small mute">BJCP 2021 Kennzahlen, dazu eure eigenen Stile. Stammwürze und Restextrakt in °P, Farbe in EBC.</p>
+  ${Object.entries(S.styles).map(([id,x])=>`<div class="card" style="margin:10px 0"><div class="row"><input value="${esc(x.name)}" onchange="SH.setStyle('${id}','name',0,this.value)" style="flex:1;font-weight:600"><button class="ghost danger" onclick="SH.del(this,'styles','${id}')" aria-label="Löschen">✕</button></div><div class="f" style="margin-top:8px">${[['og','STW °P',v=>pP(v)],['fg','REx °P',v=>pP(v)],['ibu','IBU',v=>v],['srm','EBC',v=>r(v*1.97,0)],['abv','Alk. %',v=>v]].map(([k,l,f])=>[0,1].map(i=>field(l+(i?' max':' min'),`<input type="number" step="any" value="${f(x[k][i])}" onchange="SH.setStyle('${id}','${k}',${i},this.value)">`)).join('')).join('')}</div></div>`).join('')}
+  <input placeholder="Stil suchen…" value="${esc(sub.sq||'')}" oninput="SH.sub.sq=this.value;SH.render()" style="margin:10px 0" id="sq">
+  <div class="card"><div class="scroll"><table><tr><th>Stil</th><th class="n">STW °P</th><th class="n">REx °P</th><th class="n">IBU</th><th class="n">EBC</th><th class="n">Alk. %</th></tr>${STYLES.filter(s=>!q||s.name.toLowerCase().includes(q)).map(s=>`<tr><td>${esc(s.name)}</td><td class="n">${pP(s.og[0])}–${pP(s.og[1])}</td><td class="n">${pP(s.fg[0])}–${pP(s.fg[1])}</td><td class="n">${s.ibu[0]}–${s.ibu[1]}</td><td class="n">${r(s.srm[0]*1.97,0)}–${r(s.srm[1]*1.97,0)}</td><td class="n">${s.abv[0]}–${s.abv[1]}</td></tr>`).join('')}</table></div></div>`}
+
+// ---------- Water chemistry ----------
+const SALTS=[[/gips|calciumsulfat|caso4/i,{ca:232.8,so4:557.7}],[/calciumchlorid|cacl/i,{ca:272.6,cl:482.3}],[/bittersalz|magnesiumsulfat|mgso4/i,{mg:98.6,so4:389.8}],[/natron|hydrogencarbonat|nahco3/i,{na:273.7,hco3:726.4}],[/kochsalz|natriumchlorid|nacl/i,{na:393.4,cl:606.6}],[/kreide|calciumcarbonat|caco3/i,{ca:400,hco3:1219}],[/milchsäure|lactic/i,{hco3:-650,ml:true}]];
+function defaultWater(){const m=getProf('water',S.meta.defaultWater);if(m)return m;const own=Object.values(S.waterProfiles);return own.find(w=>/brauraum|leitung|eigen/i.test(w.name))||{name:'Destilliert / Osmose',ca:0,mg:0,na:0,cl:0,so4:0,hco3:0}}
+function maltPhDI(f){const n=String(f.name||'').toLowerCase();const e=num(f.ebc);if(f.type==='Zucker'||f.type==='Extrakt')return null;if(/sauer|acid/.test(n))return 3.6;
+  if(/carafa|röst|roast|black|schoko|choc|patent|midnight|blackprinz/.test(n)||e>500)return 4.7;if(/cara|crystal|karamell|caramünch|special b|special w|honey|melano|biscuit|aroma/.test(n)&&!/carapils|carafoam/.test(n))return Math.max(4.5,5.22-0.00504*(e/1.97));
+  if(f.type==='Rohfrucht'||/flocken|flaked|rohfrucht/.test(n))return 6.0;return 5.8-0.008*e}
+function mashPh(rc,c,ions,acidMl){let kg=0,sm=0;(rc.fermentables||[]).forEach(f=>{const p=maltPhDI(f);if(p==null)return;const k=num(f.kg);kg+=k;sm+=k*p});if(!kg||!c.water.main)return null;
+  const ra=num(ions.hco3)/61-(num(ions.ca)/20.04/3.5+num(ions.mg)/12.15/7);return sm/kg+(ra*c.water.main-num(acidMl)*10.7)/(40*kg)}
+const isAcid=n=>/milchsäure|lactic/i.test(n||'');
+function waterCalc(rc,c){const src=rc.water||defaultWater();const V=c.water.total||1;const base={};IONS.forEach(([k])=>base[k]=num(src[k]));
+  const used=[];let acidMash=0,acidSparge=0;(rc.miscs||[]).forEach(m=>{if(isAcid(m.name)){used.push(m.name);if(m.use==='Nachguss')acidSparge+=num(m.amount);else acidMash+=num(m.amount);return}const s2=SALTS.find(x=>x[0].test(m.name||''));if(!s2)return;used.push(m.name);for(const k in s2[1])if(k!=='ml')base[k]+=s2[1][k]*num(m.amount)/V});
+  const out=Object.assign({},base);out.hco3=Math.max(0,out.hco3-(acidMash+acidSparge)*652/V);const ra=out.hco3*0.046-(out.ca*0.14+0.5*out.mg*0.23)/3.5;
+  return {src,out,base,ra,ratio:out.cl>0?out.so4/out.cl:0,used,acidMash,acidSparge,ph:mashPh(rc,c,base,acidMash)}}
+function suggestTarget(rc,c){const st=String(rc.style||'').toLowerCase();const nm=String(rc.name||'').toLowerCase();const find=n=>{const i=(PROF.water||[]).findIndex(w=>w.name===n);return i<0?null:{key:'b:'+i,name:n}};
+  let n,why;if(/hazy|new england|neipa|juicy/.test(st+' '+nm)){n='Ziel: Weich/NEIPA';why='trübes IPA: mehr Chlorid für weiches, volles Mundgefühl'}
+  else if(c.ebc>45){n='Ziel: Dunkel/Malzig';why='dunkles Bier ('+r(c.ebc,0)+' EBC): Röstmalz säuert, etwas Hydrogencarbonat puffert'}
+  else if(/weiz|weiss|wit|belg|saison|tripel|dubbel/.test(st)){n='Ziel: Weizen/Belgisch';why='Hefearomen im Vordergrund: wenig Sulfat'}
+  else if((c.buGu>=0.7||/ipa|pale ale|\bapa\b|bitter/.test(st+' '+nm))&&c.ebc<=25){n='Ziel: Hopfig (Pale/IPA)';why='hopfenbetont (BU/GU '+r(c.buGu,2)+'): viel Sulfat für trockene, klare Bittere'}
+  else if(c.ebc<=12&&/lager|pils|helles|kölsch|hell/.test(st+' '+nm)){n='Ziel: Hell/Pils';why='helles Lager: weiches Wasser, wenig Mineralien'}
+  else if(c.ebc>20){n='Ziel: Bernstein';why='bernsteinfarben ('+r(c.ebc,0)+' EBC): ausgewogen mit etwas Puffer'}
+  else{n='Ziel: Ausgewogen';why='ausgewogenes Bier: Sulfat und Chlorid etwa gleich'}
+  const f=find(n);return f?Object.assign(f,{why}):null}
+const SALT_OPT=[['Calciumsulfat (Gips)',{ca:232.8,so4:557.7}],['Calciumchlorid-Dihydrat',{ca:272.6,cl:482.3}],['Magnesiumsulfat (Bittersalz)',{mg:98.6,so4:389.8}],['Natriumchlorid (Kochsalz)',{na:393.4,cl:606.6}],['Natriumhydrogencarbonat (Natron)',{na:273.7,hco3:726.4}]];
+function optimizeSalts(src,tgt,V,rc,c){const ions=['ca','mg','na','cl','so4','hco3'];const w={ca:1,mg:0.6,na:0.6,cl:1,so4:1,hco3:0.4};
+  const useBicarb=num(tgt.hco3)>num(src.hco3)+10;const x=SALT_OPT.map(()=>0);const res=()=>{const o={};ions.forEach(k=>o[k]=num(src[k]));SALT_OPT.forEach(([,a],j)=>{for(const k in a)o[k]+=a[k]*x[j]});return o};
+  for(let it=0;it<400;it++)SALT_OPT.forEach(([,a],j)=>{if(j===4&&!useBicarb){x[j]=0;return}const o=res();let n1=0,den=0;for(const k in a){if(k==='hco3'&&!useBicarb)continue;const over=o[k]>num(tgt[k]);const wk=over?(k==='mg'||k==='na'?5:k==='ca'?0.3:w[k]):w[k];n1+=wk*a[k]*(o[k]-num(tgt[k]));den+=wk*a[k]*a[k]}if(den>0)x[j]=Math.max(0,x[j]-n1/den)});
+  const o=res();const kg=(rc.fermentables||[]).reduce((t,f)=>t+(maltPhDI(f)==null?0:num(f.kg)),0);const phT=c.ebc>45?5.5:5.4;
+  const ph0=mashPh(rc,c,o,0);let acidMash=ph0!=null&&ph0>phT?(ph0-phT)*40*kg/10.7:0;acidMash=Math.round(acidMash*10)/10;
+  const spargeV=c.water.sparge;const acidSparge=Math.round(Math.max(0,o.hco3-25)*spargeV/652*10)/10;
+  const fin=Object.assign({},o);fin.hco3=Math.max(0,o.hco3-(acidMash+acidSparge)*652/V);
+  return {salts:SALT_OPT.map(([n],j)=>({name:n,g:Math.round(x[j]*V*10)/10})).filter(s2=>s2.g>=0.1),acidMash,acidSparge,out:fin,ph0,ph:mashPh(rc,c,o,acidMash),phT}}
+function phTxt(ph){if(ph==null)return '–';const ok=ph>=5.2&&ph<=5.6;return `<span style="color:${ok?'var(--hop)':'var(--bad)'}">${r(ph,2)}</span>`}
+function waterCard(rc,c){const w=waterCalc(rc,c);const sg=suggestTarget(rc,c);const tk=rc.waterTarget||(sg&&sg.key);const tgt=getProf('water',tk);const V=c.water.total||1;
+  const opt=tgt?optimizeSalts(w.src,tgt,V,rc,c):null;const fm=c.water.main/V;
+  return `<div class="card"><h3>Wasser${tip('wasser')}</h3><div class="f">${field('Brauwasser',`<select onchange="SH.loadProf('water',this.value)">${profOpts('water').replace('Profil laden…',esc(w.src.name))}</select>`)}${field('Ziel',`<select data-p="waterTarget">${profOpts('water').replace('Profil laden…',sg?'Vorschlag: '+esc(sg.name):'—').replace('value="'+rc.waterTarget+'"','value="'+rc.waterTarget+'" selected')}</select>`)}</div>
+  ${sg&&!rc.waterTarget?`<p class="small" style="margin:6px 0 0">Vorschlag für dieses Rezept: <b>${esc(sg.name.replace('Ziel: ',''))}</b>, weil ${esc(sg.why)}.</p>`:''}
+  <div class="row" style="margin:12px 0 4px;gap:18px"><div><div class="small mute">Maische-pH geschätzt${tip('ph')}</div><div class="big" style="font-size:34px">${phTxt(w.ph)}</div></div><div class="small mute" style="flex:1;min-width:160px">Gut sind 5,2 bis 5,6. ${w.ph!=null&&w.ph>5.6?'Zu hoch: Die Maische braucht Säure, sonst leidet die Ausbeute und das Bier schmeckt stumpf.':w.ph!=null&&w.ph<5.2?'Zu niedrig: weniger Säure oder Sauermalz verwenden.':'Passt.'} Schätzung aus Schüttung und Wasser, auf etwa ±0,1 genau.</div></div>
+  <div class="scroll" style="margin-top:10px"><table><tr><th>mg/L</th>${IONS.map(([,l])=>`<th class="n">${l}</th>`).join('')}</tr><tr><td>Brauwasser</td>${IONS.map(([k])=>`<td class="n">${r(num(w.src[k]),0)}</td>`).join('')}</tr><tr><td><b>Mit euren Zugaben</b></td>${IONS.map(([k])=>`<td class="n"><b>${r(w.out[k],0)}</b></td>`).join('')}</tr>${tgt?`<tr><td>Ziel</td>${IONS.map(([k])=>`<td class="n" style="${Math.abs(w.out[k]-num(tgt[k]))>Math.max(15,num(tgt[k])*0.2)?'color:var(--bad)':''}">${r(num(tgt[k]),0)}</td>`).join('')}</tr>`:''}</table></div>
+  <div class="kv small" style="margin-top:8px">${kv([['SO₄ : Cl',w.ratio?r(w.ratio,2)+(w.ratio>2?' (hopfig, trocken)':w.ratio<0.8?' (malzig, weich)':' (ausgewogen)'):'–','socl'],['Restalkalität',r(w.ra,1)+' °dH','ra'],['Berechnet auf',r(V,1)+' L Brauwasser']])}</div>
+  ${opt?`<h3 style="margin-top:14px">Vorgeschlagene Zugaben</h3>${opt.salts.length||opt.acidMash||opt.acidSparge?`<div class="scroll"><table><tr><th>Zugabe</th><th class="n">gesamt</th><th class="n">Hauptguss</th><th class="n">Nachguss</th></tr>${opt.salts.map(x=>`<tr><td>${esc(x.name)}</td><td class="n"><b>${r(x.g,1)} g</b></td><td class="n">${r(x.g*fm,1)} g</td><td class="n">${r(x.g*(1-fm),1)} g</td></tr>`).join('')}${opt.acidMash||opt.acidSparge?`<tr><td>Milchsäure 80 %</td><td class="n"><b>${r(opt.acidMash+opt.acidSparge,1)} ml</b></td><td class="n">${r(opt.acidMash,1)} ml</td><td class="n">${r(opt.acidSparge,1)} ml</td></tr>`:''}</table></div>
+   <p class="small mute" style="margin:6px 0">Damit: Maische-pH etwa ${r(opt.ph,2)} (Ziel ${r(opt.phT,1)}), ${IONS.map(([k,l])=>l+' '+r(opt.out[k],0)).join(' · ')} mg/L. Die Säure im Nachguss nimmt dem Wasser die Härte, damit beim Läutern keine Gerbstoffe gelöst werden.</p><button class="pri" onclick="SH.applySalts()">Zugaben ins Rezept übernehmen</button>`:`<p class="small mute">Euer Wasser passt schon zum Ziel, keine Zugaben nötig.</p>`}`:''}
+  <p class="small mute" style="margin-top:10px">Eigene Salze und Säure trägst du unter „Sonstiges“ ein (Säure für den Nachguss mit Verwendung „Nachguss“); sie werden oben eingerechnet.${w.used.length?' Erkannt: '+esc(w.used.join(', '))+'.':''} Euer Standard-Brauwasser stellst du unter Daten ein.</p></div>`}
+function applySalts(){const rc=S.recipes[param];const c=recipeStats(rc);const w=waterCalc(rc,c);const sg=suggestTarget(rc,c);const tgt=getProf('water',rc.waterTarget||(sg&&sg.key));if(!tgt)return;
+  const opt=optimizeSalts(w.src,tgt,c.water.total||1,rc,c);if(!rc.water)rc.water=clone(w.src);if(!rc.waterTarget&&sg)rc.waterTarget=sg.key;
+  rc.miscs=(rc.miscs||[]).filter(m=>!SALTS.some(x=>x[0].test(m.name||''))&&!isAcid(m.name));
+  opt.salts.forEach(x=>rc.miscs.push({amount:x.g,unit:'g',name:x.name,use:'Maischen',time:0}));if(opt.acidMash)rc.miscs.push({amount:opt.acidMash,unit:'ml',name:'Milchsäure 80 %',use:'Maischen',time:0});if(opt.acidSparge)rc.miscs.push({amount:opt.acidSparge,unit:'ml',name:'Milchsäure 80 %',use:'Nachguss',time:0});
+  save('recipes',param);render();toast('Zugaben unter „Sonstiges“ eingetragen')}
+
+// ---------- MMuM import ----------
+function importMmum(){const f=$('#xmlfile');f.accept='.json,application/json';f.value='';f.onchange=async()=>{const file=f.files[0];if(!file)return;try{let data=JSON.parse(await file.text());if(!Array.isArray(data))data=[data];let last;
+  for(const d of data){const g=k=>d[k]??'';const keys=Object.keys(d);const idx=re=>keys.map(k=>k.match(re)).filter(Boolean).map(m=>+m[1]).sort((a,b)=>a-b);
+   const ferms=idx(/^Malz(\d+)$/).map(i=>{const n=String(g('Malz'+i));const unit=String(g('Malz'+i+'_Einheit')).toLowerCase();const it={kg:num(g('Malz'+i+'_Menge'))/(unit==='g'?1000:1),name:n,ebc:4,pot:1.037,type:'Malz'};applyIng('ferm',it,n)||(()=>{const nm=v=>String(v).toLowerCase().replace(/malz|malt|\s|-/g,'');const a=nm(n);const x=a&&ING.malts.find(m=>nm(m.n)===a)||ING.malts.find(m=>a&&(nm(m.n).includes(a)||a.includes(nm(m.n))));if(x){it.ebc=x.ebc;it.pot=x.pot;if(['Zucker','Extrakt','Rohfrucht'].includes(x.t))it.type=x.t}})();return it}).filter(x=>x.name);
+   const hops=[];idx(/^Hopfen_VWH_(\d+)_Sorte$/).forEach(i=>hops.push({g:num(g(`Hopfen_VWH_${i}_Menge`)),name:g(`Hopfen_VWH_${i}_Sorte`),alpha:num(g(`Hopfen_VWH_${i}_alpha`)),use:'Vorderwürze',time:num(g('Kochzeit_Wuerze'))||60}));
+   idx(/^Hopfen_(\d+)_Sorte$/).forEach(i=>{const t=String(g(`Hopfen_${i}_Kochzeit`));const wh=/whirl/i.test(t);hops.push({g:num(g(`Hopfen_${i}_Menge`)),name:g(`Hopfen_${i}_Sorte`),alpha:num(g(`Hopfen_${i}_alpha`)),use:wh?'Whirlpool':'Kochen',time:wh?10:num(t)})});
+   idx(/^Stopfhopfen_(\d+)_Sorte$/).forEach(i=>hops.push({g:num(g(`Stopfhopfen_${i}_Menge`)),name:g(`Stopfhopfen_${i}_Sorte`),alpha:0,use:'Hopfenstopfen',time:5}));
+   hops.forEach(h=>{if(!h.alpha){const x=findIng('hop',h.name);h.alpha=x?num(x.a):8}});
+   const mash=idx(/^Infusion_Rasttemperatur(\d+)$/).map(i=>({name:'Rast '+i,temp:num(g('Infusion_Rasttemperatur'+i)),min:num(g('Infusion_Rastzeit'+i))})).filter(x=>x.temp);
+   if(num(g('Abmaischtemperatur')))mash.push({name:'Abmaischen',temp:num(g('Abmaischtemperatur')),min:10});
+   const miscs=[];[['Wuerze','Kochen'],['Gaerung','Gärung']].forEach(([s,u])=>idx(new RegExp('^WeitereZutat_'+s+'_(\\d+)_Name$')).forEach(i=>miscs.push({amount:num(g(`WeitereZutat_${s}_${i}_Menge`)),unit:String(g(`WeitereZutat_${s}_${i}_Einheit`)||'g'),name:g(`WeitereZutat_${s}_${i}_Name`),use:u,time:num(g(`WeitereZutat_${s}_${i}_Kochzeit`))})));
+   const yn=String(g('Hefe'));const yeast={name:yn,lab:'',att:num(g('Endvergaerungsgrad'))||78,amount:1,unit:'Pckg'};const yx=findIng('yeast',yn)||ING.yeasts.find(y=>yn&&(yn.toLowerCase().includes(String(y.c).toLowerCase())&&y.c));if(yx){yeast.lab=yx.m;if(!num(g('Endvergaerungsgrad')))yeast.att=yx.att}
+   const eqId=Object.keys(S.equipment)[0]||'';const sty=String(g('Sorte'));
+   const rc={name:String(g('Name'))||'MMuM-Import',author:String(g('Autor')),style:allStyles().find(s=>sty&&s.name.toLowerCase().includes(sty.toLowerCase()))?.name||'',equipment:eqId,batch:num(g('Ausschlagwuerze'))||20,boilTime:num(g('Kochzeit_Wuerze'))||60,eff:num(g('Sudhausausbeute'))||70,fermentables:ferms,hops,miscs,yeast,mash:mash.length?mash:[{name:'Rast',temp:67,min:60}],ferm:[{name:'Hauptgärung',temp:num(g('Gaertemperatur'))||19,days:10}],carb:num(g('Karbonisierung'))?+(num(g('Karbonisierung'))/1.96).toFixed(2):2.4,notes:[g('Kurzbeschreibung'),g('Anmerkung_Autor'),sty&&!allStyles().some(s=>s.name.toLowerCase().includes(sty.toLowerCase()))?'Sorte laut MMuM: '+sty:''].filter(Boolean).join('\n\n'),source:'Maische, Malz und Mehr',created:new Date().toISOString()};
+   last=uid();S.recipes[last]=rc;save('recipes',last)}
+  toast(data.length+' Rezept(e) importiert');go('r-'+last)}catch(e){console.warn(e);toast('Datei konnte nicht gelesen werden')}finally{f.accept='.xml,text/xml'}};f.click()}
+
+// ---------- Brewfather backup converter ----------
+function bfConvert(bk){const D=bk.data||bk;const out={equipment:{},recipes:{},batches:{},inventory:{},waterProfiles:{},styles:{},meta:{}};
+  const sid=s=>String(s||uid()).replace(/[^A-Za-z0-9_\-.~:@+]/g,'_').slice(0,120);
+  const dateOf=ms=>{if(!ms)return '';const d=new Date(typeof ms==='object'&&ms._seconds?ms._seconds*1000:ms);return isNaN(d)?'':d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+  const P=sg=>sg?+pSg(sg).toFixed(2):'';
+  const eqConv=e=>({name:e.name||'Anlage',boilTime:num(e.boilTime)||60,batch:num(e.batchSize)||20,topUp:num(e.fermenterTopUp??e.topUpWater),trubLoss:num(e.trubChillerLoss),fermLoss:num(e.fermenterLoss),evap:num(e.boilOffPerHr),mashDead:num(e.mashTunDeadSpace),mashLoss:num(e.mashTunLoss),absorption:num(e.grainAbsorptionRate)||0.3,ratio:num(e.waterGrainRatio)||3,grainVol:0.67,mashMax:e.mashWaterVolumeLimitEnabled===false?0:num(e.mashWaterMax),totalEff:num(e.efficiency)||70,mashEff:num(e.mashEfficiency)||75,hopUtil:(num(e.hopUtilization)||1)*100,whirlTemp:num(e.hopstandTemperature)||90,spargeTemp:num(e.spargeTemperature)||76,grainTemp:20});
+  const eqByName={};(D.profiles?.equipment||[]).forEach(e=>{const id=sid(e._id);out.equipment[id]=eqConv(e);eqByName[e.name]=id});
+  const fType=f=>{const t=String(f.type||'').toLowerCase();if(t.includes('sugar'))return 'Zucker';if(t.includes('extract'))return 'Extrakt';if(t.includes('adjunct')||/flocken|rohfrucht|flaked/i.test(f.name))return 'Rohfrucht';return 'Malz'};
+  const hUse={'first wort':'Vorderwürze','boil':'Kochen','aroma':'Whirlpool','whirlpool':'Whirlpool','dry hop':'Hopfenstopfen','mash':'Kochen'};
+  const mUse={mash:'Maischen',sparge:'Maischen',boil:'Kochen',primary:'Gärung',secondary:'Gärung',bottling:'Abfüllung',flameout:'Whirlpool'};
+  const fName={primary:'Hauptgärung',secondary:'Nachgärung','cold crash':'Cold Crash',conditioning:'Reifung','diacetyl rest':'Diacetylrast'};
+  const styleName=s=>{if(!s||!s.name)return '';const cn=parseInt(s.categoryNumber);const code=(isNaN(cn)?'':cn)+(s.styleLetter||'');const nm=((code?code+' ':'')+String(s.name).trim()).trim();
+    if(!allStyles().some(x=>x.name===nm)&&!Object.values(out.styles).some(x=>x.name===nm)&&s.ogMin){out.styles[sid('bf-'+nm)]={name:nm,og:[num(s.ogMin),num(s.ogMax)],fg:[num(s.fgMin),num(s.fgMax)],ibu:[num(s.ibuMin),num(s.ibuMax)],srm:[num(s.colorMin),num(s.colorMax)],abv:[num(s.abvMin),num(s.abvMax)]}}return nm};
+  const recConv=r=>{const y=(r.yeasts||[])[0]||{};const w=r.water?.source;
+    return {name:r.name||'Rezept',author:r.author||'',style:styleName(r.style),equipment:eqByName[r.equipment?.name]||Object.keys(out.equipment)[0]||'',batch:num(r.batchSize)||num(r.equipment?.batchSize)||20,boilTime:num(r.boilTime)||60,eff:num(r.efficiency)||70,
+     fermentables:(r.fermentables||[]).map(f=>({kg:num(f.amount),name:f.name||'',ebc:+(num(f.color)*1.97).toFixed(1),pot:num(f.potential)||1.037,type:fType(f),supplier:f.supplier||''})),
+     hops:(r.hops||[]).map(h=>{const u=hUse[String(h.use||'').toLowerCase()]||'Kochen';return {g:num(h.amount),name:h.name||'',alpha:num(h.alpha),use:u,time:num(h.time)}}),
+     miscs:(r.miscs||[]).map(m=>({amount:num(m.amount),unit:m.unit==='ml'?'ml':m.unit==='items'||m.unit==='pkg'?'Stk':'g',name:m.name||'',use:mUse[String(m.use||'').toLowerCase()]||'Kochen',time:num(m.time)})),
+     yeast:{name:[y.productId,y.name].filter(Boolean).join(' '),lab:y.laboratory||'',att:num(y.attenuation)||78,amount:num(y.amount)||1,unit:y.unit==='g'?'g':y.unit==='ml'?'ml':'Pckg'},
+     mash:(r.mash?.steps||[]).map((s,i)=>({name:s.name||(s.type==='Temperature'?'Rast '+(i+1):s.type||'Rast'),temp:num(s.stepTemp),min:num(s.stepTime)})),
+     ferm:(r.fermentation?.steps||[]).map(s=>({name:s.name||fName[String(s.type||'').toLowerCase()]||s.type||'Schritt',temp:num(s.stepTemp),days:num(s.stepTime)})),
+     carb:num(r.carbonation)||2.4,water:w&&w.name?{name:w.name,ca:num(w.calcium),mg:num(w.magnesium),na:num(w.sodium),cl:num(w.chloride),so4:num(w.sulfate),hco3:num(w.bicarbonate)}:undefined,
+     notes:[r.notes,r.teaser].filter(Boolean).join('\n\n'),source:'Brewfather',created:new Date().toISOString()}};
+  (D.recipes||[]).forEach(r=>{const x=recConv(r);if(!x.water)delete x.water;out.recipes[sid(r._id)]=x});
+  const readings={};(bk.completeBackup?.documents||[]).filter(d=>/\/readings_accumulated\//.test(d.path)).forEach(d=>{const b=d.data?.batchId;if(!b)return;Object.values(d.data.data||{}).forEach(x=>{if(!x||!x.time||!x.sg)return;(readings[b]=readings[b]||[]).push({date:dateOf(x.time),p:P(x.sg),t:x.temp??''})})});
+  const stMap={planning:'plan',brewing:'brew',fermenting:'ferm',conditioning:'ferm',completed:'done',archived:'arch'};
+  let maxNo=0;(D.batches||[]).forEach(b=>{maxNo=Math.max(maxNo,num(b.batchNo));const rc=recConv(b.recipe||{});if(!rc.water)delete rc.water;const eq=b.recipe?.equipment?eqConv(b.recipe.equipment):EQ_DEF;
+    const m={og:P(b.measuredOg),fg:P(b.measuredFg),postP:P(b.measuredPostBoilGravity),preP:P(b.measuredPreBoilGravity),fermVol:b.measuredBatchSize??'',bottleVol:b.measuredBottlingSize??'',topUp:b.measuredFermenterTopUp??'',postVol:b.measuredKettleSize??'',preVol:b.measuredBoilSize??'',carbTemp:b.carbonationTemp??''};
+    Object.keys(m).forEach(k=>{if(m[k]===''||m[k]==null)delete m[k]});
+    const log=(b.notes||[]).filter(n=>n&&n.timestamp).sort((a,c)=>a.timestamp-c.timestamp).map(n=>({at:new Date(n.timestamp).toISOString(),text:n.note||({Planning:'In Planung',Brewing:'Brauen',Fermenting:'In Gärung',Conditioning:'Reifung',Completed:'Abgeschlossen',Archived:'Archiviert'})[n.status]||n.status||''}));
+    out.batches[sid(b._id)]={no:num(b.batchNo),name:b.name||'Sud',status:b._archived?'arch':(stMap[String(b.status||'').toLowerCase()]||'plan'),brewer:b.brewer||'',brewDate:dateOf(b.brewDate),fermStart:dateOf(b.fermentationStartDate),bottleDate:b.bottlingDateSet===false?'':dateOf(b.bottlingDate),recipe:rc,recipeId:'',eq,measured:m,readings:(readings[b._id]||[]).sort((a,c)=>a.date.localeCompare(c.date)),log,checks:{},rating:num(b.tasteRating),taste:b.tasteNotes||'',notes:b.batchNotes||'',deducted:true,created:new Date().toISOString()}});
+  out.meta.nextBatch=maxNo+1;
+  const inv=D.inventory||{};const add=(cat,arr,f)=>(arr||[]).forEach(x=>{out.inventory[sid(x._id)]=Object.assign({cat,name:x.name||'',amount:num(x.inventory)},f(x))});
+  add('ferm',inv.fermentables,x=>({unit:'kg',ebc:+(num(x.color)*1.97).toFixed(1),pot:num(x.potential)||1.037}));
+  add('hop',inv.hops,x=>({unit:'g',alpha:num(x.alpha)}));
+  add('misc',inv.miscs,x=>({unit:x.unit==='ml'?'ml':'g'}));
+  add('yeast',inv.yeasts,x=>({name:[x.productId,x.name].filter(Boolean).join(' '),unit:x.unit==='g'?'g':'Pckg',att:num(x.attenuation)}));
+  (D.profiles?.water||[]).forEach(w=>{out.waterProfiles[sid(w._id)]={name:w.name,ca:num(w.calcium),mg:num(w.magnesium),na:num(w.sodium),cl:num(w.chloride),so4:num(w.sulfate),hco3:num(w.bicarbonate)}});
+  [['mash','mashProfiles'],['fermentation','fermProfiles']].forEach(([k,col])=>{(D.profiles?.[k]||[]).forEach(p=>{out[col]=out[col]||{};out[col][sid(p._id)]={name:p.name,steps:(p.steps||[]).map(s=>k==='mash'?{name:s.name||'Rast',temp:num(s.stepTemp),min:num(s.stepTime)}:{name:s.name||fName[String(s.type||'').toLowerCase()]||'Schritt',temp:num(s.stepTemp),days:num(s.stepTime)})}})});
+  return out}
+
+// ---------- Data: export / import ----------
+const DCOLS=['recipes','batches','equipment','inventory','ingredients','styles','mashProfiles','fermProfiles','waterProfiles'];
+function vData(){bindCtx=null;const n=c=>Object.keys(S[c]).length;
+  return `<h1>Daten</h1><div class="grid2" style="margin-top:16px">
+  <div class="card"><h3>Sicherung exportieren</h3><p class="small">Speichert alles als eine JSON-Datei: ${n('recipes')} Rezepte, ${n('batches')} Sude, ${n('inventory')} Lagerartikel, ${n('equipment')} Anlagen, eigene Zutaten, Stile und Profile.</p><button class="pri" onclick="SH.exportAll()">Sudhaus-Sicherung herunterladen</button></div>
+  <div class="card"><h3>Sicherung importieren</h3><p class="small">Liest eine Sudhaus-Sicherung wieder ein. Einträge mit gleicher Kennung werden überschrieben, alles andere bleibt.</p><button onclick="SH.importFile('sudhaus')">Sudhaus-Sicherung wählen</button></div>
+  <div class="card"><h3>Aus Brewfather übernehmen</h3><p class="small">Brewfather: Einstellungen → Backup exportieren. Die ZIP- oder JSON-Datei hier wählen. Übernimmt Rezepte, Sude mit Messwerten und Gärkurven, Anlagen, Wasserprofile, Lager und eigene Stile.</p><button onclick="SH.importFile('brewfather')">Brewfather-Backup wählen</button></div>
+  ${db&&db.signOut?`<div class="card"><h3>Konto</h3><p class="small">Angemeldet als <b>${esc(db.user)}</b>.</p><button onclick="SH.logout()">Abmelden</button></div>`:''}<div class="card"><h3>Weitere Formate</h3><p class="small">Einzelne Rezepte: BeerXML (Brewfather, BeerSmith, Kleiner Brauhelfer) und JSON von Maische, Malz und Mehr unter Rezepte. Export einzelner Rezepte als BeerXML im Rezept.</p><div class="f">${field('Nächste Sud-Nummer',`<input type="number" value="${num(S.meta.nextBatch)}" onchange="SH.setNext(this.value)">`)}${field('Standard-Brauwasser',`<select onchange="SH.setDefWater(this.value)">${profOpts('water').replace('Profil laden…',esc(defaultWater().name)).replace('value="'+S.meta.defaultWater+'"','value="'+S.meta.defaultWater+'" selected')}</select>`)}</div></div></div>
+  <div id="impstat">${sub.impmsg||''}</div>`}
+async function exportAll(){const data={_type:'sudhaus-backup',_version:1,_date:new Date().toISOString(),meta:S.meta};DCOLS.forEach(c=>data[c]=S[c]);
+  await saveFile('Sudhaus-Sicherung '+today()+'.json',JSON.stringify(data),'application/json')}
+async function readAnyJson(file){if(/\.zip$/i.test(file.name)){if(!window.JSZip)throw new Error('zip');const z=await JSZip.loadAsync(file);const f=Object.values(z.files).find(x=>/\.json$/i.test(x.name));return JSON.parse(await f.async('string'))}return JSON.parse(await file.text())}
+function importFile(kind){const f=$('#xmlfile');f.accept=kind==='brewfather'?'.zip,.json':'.json';f.value='';f.onchange=async()=>{const file=f.files[0];if(!file)return;const st=$('#impstat');
+  try{st.innerHTML='<p class="note">Lese Datei…</p>';const raw=await readAnyJson(file);let data;
+    if(kind==='brewfather'){if(!raw||!(raw.data||raw.recipes))throw new Error('format');data=bfConvert(raw)}else{if(raw._type!=='sudhaus-backup')throw new Error('format');data=raw}
+    const cols=DCOLS.filter(c=>data[c]);let n=0;for(const c of cols)for(const [id,doc] of Object.entries(data[c])){S[c][id]=doc;save(c,id);n++}
+    if(data.meta&&num(data.meta.nextBatch)>num(S.meta.nextBatch)){S.meta.nextBatch=num(data.meta.nextBatch);saveMeta()}
+    sub.impmsg=st.innerHTML=`<p class="note">${n} Einträge übernommen: ${cols.map(c=>Object.keys(data[c]).length+' '+({recipes:'Rezepte',batches:'Sude',equipment:'Anlagen',inventory:'Lagerartikel',ingredients:'eigene Zutaten',styles:'Stile',mashProfiles:'Maischprofile',fermProfiles:'Gärprofile',waterProfiles:'Wasserprofile'})[c]).join(', ')}.</p>`}
+  catch(e){console.warn(e);st.innerHTML='<p class="note" style="color:var(--bad)">'+(e.message==='zip'?'ZIP konnte nicht gelesen werden, bitte die JSON-Datei aus dem ZIP wählen.':'Die Datei hat nicht das erwartete Format.')+'</p>'}finally{f.accept='.xml,text/xml'}};f.click()}
+
+function saveVersion(){const rc=S.recipes[param];const d=clone(rc);delete d.versions;rc.versions=(rc.versions||[]).concat({at:new Date().toISOString(),label:'v'+((rc.versions||[]).length+1),data:d}).slice(-15);save('recipes',param);render();toast('Version gesichert')}
+function restoreVersion(k){const rc=S.recipes[param];const v=rc.versions[k];if(!v)return;const keep=rc.versions;const cur=clone(rc);delete cur.versions;keep.push({at:new Date().toISOString(),label:'v'+(keep.length+1)+' (vor Wiederherstellung)',data:cur});S.recipes[param]=Object.assign(clone(v.data),{versions:keep.slice(-15)});save('recipes',param);render();toast(v.label+' wiederhergestellt')}
+async function protocol(){const b=S.batches[param];const rc=b.recipe;const c=calc(rc,b.eq);const m=b.measured||{};const e=esc;
+  const tbl=(head,rows)=>`<table><tr>${head.map(h=>`<th>${h}</th>`).join('')}</tr>${rows.map(r2=>`<tr>${r2.map(x=>`<td>${x}</td>`).join('')}</tr>`).join('')}</table>`;
+  const box='<span class="box"></span>';const ml=(l,v,u)=>`<tr><td>${l}</td><td>${v!==undefined&&v!==''?e(v)+' '+u:'____________ '+u}</td></tr>`;
+  const html=`<!doctype html><html lang="de"><head><meta charset="utf-8"><title>Brauprotokoll Sud ${b.no} ${e(rc.name)}</title><style>body{font:11pt/1.4 Arial,sans-serif;color:#111;margin:18mm}h1{font-size:20pt;margin:0}h2{font-size:13pt;border-bottom:2px solid #c8860b;padding-bottom:2px;margin:18px 0 6px}table{border-collapse:collapse;width:100%;margin:4px 0}th,td{border:1px solid #bbb;padding:4px 6px;text-align:left;vertical-align:top}th{background:#f3eee6}.box{display:inline-block;width:12px;height:12px;border:1.5px solid #333;margin-right:8px;vertical-align:-2px}.cols{display:grid;grid-template-columns:1fr 1fr;gap:16px}.meta{color:#555}@media print{body{margin:10mm}h2{break-after:avoid}}</style></head><body>
+  <h1>Sud #${b.no} — ${e(rc.name)}</h1><div class="meta">${e(rc.style||'')} · Braudatum ${e(b.brewDate||'')} · Brauer/in ${e(b.brewer||'')} · Anlage ${e(c.eq.name||'')}</div>
+  <h2>Eckdaten (Rezept)</h2>${tbl(['Sudgröße','Kochzeit','Stammwürze','Restextrakt','Alkohol','IBU','Farbe','Effizienz'],[[r(c.batch,0)+' L',r(c.boil,0)+' min',r(c.og)+' °P',r(c.fg)+' °P',r(c.abv)+' %',r(c.ibu,0),r(c.ebc,0)+' EBC',r(num(rc.eff),0)+' %']])}
+  <div class="cols"><div><h2>Schüttung (${r(c.kg,2)} kg)</h2>${tbl(['Menge','Malz','EBC'],rc.fermentables.map(f=>[r(num(f.kg),2)+' kg',e(f.name),r(num(f.ebc),1)]))}</div>
+  <div><h2>Wasser</h2>${tbl(['Wasser','Menge'],[['Hauptguss',r(c.water.main,2)+' L @ '+r(c.strike,1)+' °C'],['Nachguss',r(c.water.sparge,2)+' L @ '+r(c.eq.spargeTemp,0)+' °C'],['Gesamt',r(c.water.total,2)+' L'],['Vor dem Kochen (heiß)',r(c.preHot,1)+' L']])}</div></div>
+  <h2>Hopfen und Zutaten</h2>${tbl(['Menge','Zutat','α %','Verwendung','Zeit'],[...rc.hops.map(h=>[r(num(h.g),0)+' g',e(h.name),r(num(h.alpha),1),e(h.use),h.use==='Hopfenstopfen'?r(num(h.time),0)+' Tage':r(num(h.time),0)+' min']),...rc.miscs.map(x=>[e(x.amount+' '+x.unit),e(x.name),'',e(x.use),r(num(x.time),0)+' min'])])}
+  <h2>Brautag</h2>${brewSteps(rc,c).map(st=>`<div style="margin:5px 0">${box}${st}</div>`).join('')}
+  <div class="cols"><div><h2>Messwerte</h2><table>${ml('Maische-pH',m.mashPh,'')}${ml('Stammwürze vor Kochen (Ziel '+r(c.preP)+')',m.preP,'°P')}${ml('Volumen vor Kochen (Ziel '+r(c.preHot,1)+')',m.preVol,'L')}${ml('Stammwürze nach Kochen (Ziel '+r(c.postP)+')',m.postP,'°P')}${ml('Stammwürze Gärtank (Ziel '+r(c.og)+')',m.og,'°P')}${ml('Gärtank-Volumen',m.fermVol,'L')}${ml('Restextrakt (Ziel '+r(c.fg)+')',m.fg,'°P')}${ml('Abfüllmenge',m.bottleVol,'L')}</table></div>
+  <div><h2>Gärung</h2>${tbl(['Schritt','°C','Tage'],rc.ferm.map(f=>[e(f.name),r(num(f.temp),0),r(num(f.days),0)]))}<p>Hefe: ${e(rc.yeast.amount+' '+rc.yeast.unit+' '+rc.yeast.name)} (${r(num(rc.yeast.att),0)} %)</p><p>Karbonisierung: ${r(num(rc.carb),1)} vol CO₂</p></div></div>
+  <h2>Notizen</h2><p>${e(b.notes||rc.notes||'').replace(/\n/g,'<br>')}</p><div style="height:60mm;border:1px solid #bbb"></div>
+  <p class="meta">Erstellt mit Sudhaus am ${e(new Date().toLocaleDateString('de-AT'))}. Im Browser öffnen und drucken.</p></body></html>`;
+  await saveFile('Brauprotokoll Sud '+b.no+' '+(rc.name||'').replace(/[^\p{L}\p{N} _-]/gu,'')+'.html',html,'text/html')}
+
+// ---------- Help & glossary ----------
+const GLOSS={
+ stw:['Stammwürze','Wie viel Zucker und andere gelöste Stoffe in der Würze sind, bevor die Hefe loslegt. Angabe in °Plato (°P): 12 °P heißt etwa 12 g Extrakt in 100 g Würze. Mehr Stammwürze ergibt ein stärkeres, vollmundigeres Bier.'],
+ rex:['Restextrakt','Was nach der Gärung an Zucker übrig bleibt, in °P. Niedriger Restextrakt = trockenes Bier, hoher = süßer und vollmundiger. Gemessen mit Spindel oder Refraktometer (mit Umrechnung).'],
+ vg:['Vergärungsgrad','Wie viel Prozent des Zuckers die Hefe vergoren hat. 75–85 % ist üblich. Hängt von Hefe und Maischtemperatur ab: kühler maischen (62–65 °C) gibt mehr vergärbaren Zucker.'],
+ ibu:['IBU (Bittere)','International Bitterness Units: wie bitter das Bier ist. Helles 15–25, Pils 25–40, IPA 40–70. Bittere kommt vor allem von Hopfen, der lange kocht. Spät zugegebener Hopfen bringt Aroma, aber wenig Bittere.'],
+ ebc:['EBC (Farbe)','Farbe des Biers. 4–8 hell/gelb, 10–20 golden bis bernstein, 30–60 braun, über 80 schwarz. Kommt fast nur aus dem Malz.'],
+ bugu:['BU/GU','Verhältnis von Bittere zu Stammwürze. Unter 0,5 wirkt ein Bier eher malzig-süß, um 0,5 ausgewogen, über 0,7 deutlich bitter.'],
+ eff:['Effizienz (Sudhausausbeute)','Wie viel vom möglichen Zucker im Malz tatsächlich im Gärtank ankommt. Hängt von Anlage, Schrot und Läutern ab. Am besten aus euren eigenen Suden ermitteln (Profile → Anlage → „Gelernt aus euren Suden“).'],
+ sud:['Sudgröße','Wie viele Liter Würze in den Gärtank kommen, inklusive Wasser, das ihr dort noch auffüllt. Danach rechnet Sudhaus alle Mengen.'],
+ heiss:['Heißes Volumen','Heiße Würze dehnt sich um etwa 4 % aus. Was ihr im Kessel bei Kochtemperatur messt, ist daher mehr als kalt.'],
+ hauptguss:['Hauptguss','Das Wasser, mit dem das Malz eingemaischt wird. Wird vorher auf die Einmaischtemperatur erhitzt.'],
+ nachguss:['Nachguss','Heißes Wasser (meist 75–78 °C), mit dem nach dem Maischen der Zucker aus dem Treber gespült wird. So kommt ihr auf das Volumen vor dem Kochen.'],
+ einmaisch:['Einmaischtemperatur','So heiß muss der Hauptguss sein, damit nach dem Einrühren des kalten Malzes die gewünschte Rasttemperatur herauskommt. Das Malz kühlt das Wasser ab.'],
+ rast:['Rasten','Temperaturstufen beim Maischen. Bei 62–65 °C entsteht viel vergärbarer Zucker (trockenes Bier), bei 68–72 °C mehr unvergärbarer (vollmundig). Abmaischen bei 78 °C stoppt die Enzyme.'],
+ gaer:['Gärprofil','Temperaturen und Dauer der Gärung. Ale-Hefen 16–22 °C, Lager-Hefen 8–13 °C, Kveik 25–40 °C. Cold Crash heißt kurz vor dem Abfüllen auf 0–2 °C kühlen, damit sich Hefe und Trub absetzen.'],
+ hefe:['Hefe und Vergärungsgrad','Die Hefe macht aus Zucker Alkohol und Kohlensäure und prägt den Geschmack stark. Der Vergärungsgrad laut Hersteller bestimmt, wie trocken das Bier wird.'],
+ wasser:['Brauwasser','Die Mineralien im Wasser beeinflussen Maische-pH und Geschmack. Sulfat betont die Bittere, Chlorid die Vollmundigkeit. Hydrogencarbonat (Karbonathärte) hebt den pH und muss bei hellen Bieren meist mit Säure ausgeglichen werden.'],
+ ph:['Maische-pH','Säuregrad der Maische, ideal 5,2–5,6 (bei Raumtemperatur gemessen). Dann arbeiten die Enzyme gut, die Ausbeute stimmt und das Bier schmeckt frischer. Zu hoch: Milchsäure oder Sauermalz zugeben.'],
+ ra:['Restalkalität','Wie stark das Wasser den pH der Maische nach oben drückt, in °dH. Für helle Biere ideal um 0 oder darunter, für dunkle Biere darf sie höher sein, weil Röstmalz säuert.'],
+ socl:['Sulfat zu Chlorid','Über 2: trocken und betont bitter (IPA). 1: ausgewogen. Unter 0,8: weich und malzig (NEIPA, Dunkles).'],
+ hinweise:['Hinweise','Sudhaus prüft das Rezept automatisch: passt es zum Bierstil, stimmt die Maischtemperatur, passt die Hefe zur Gärtemperatur, ist die Anlage voll? Rot heißt „bitte anschauen“, gelb ist ein Tipp.'],
+ preis:['Preis je Einheit','Was eine Einheit kostet, also je kg Malz, je g Hopfen, je Packung Hefe. Dann rechnet Sudhaus die Kosten je Rezept und je Liter aus.'],
+ whirl:['Whirlpool','Hopfen, der nach dem Kochen in die heiße Würze kommt (meist 80–95 °C). Gibt viel Aroma und nur wenig Bittere.'],
+ stopf:['Hopfenstopfen','Hopfen, der während oder nach der Gärung in den Gärtank kommt, meist für 3–7 Tage. Bringt intensives Hopfenaroma ohne Bittere.'],
+ vwh:['Vorderwürzehopfen','Hopfen, der schon beim Läutern in die Würze kommt. Gibt eine weiche, runde Bittere.'],
+ karb:['Karbonisierung','Wie viel Kohlensäure im Bier ist, in Volumen CO₂. Britische Ales 1,8–2,2, die meisten Biere 2,3–2,7, Weizen 3,3–4.']};
+function tip(k){return GLOSS[k]?`<button type="button" class="tip" data-tip="${k}" aria-label="Erklärung: ${esc(GLOSS[k][0])}">?</button>`:''}
+document.addEventListener('click',e=>{const old=document.querySelector('.pop');const t=e.target.closest?.('[data-tip]');if(old&&!e.target.closest('.pop'))old.remove();if(!t)return;e.preventDefault();e.stopPropagation();
+  const g=GLOSS[t.dataset.tip];if(!g)return;const p=document.createElement('div');p.className='pop';p.innerHTML=`<b>${esc(g[0])}</b><br>${esc(g[1])}<br><a href="#hilfe">Alle Begriffe</a>`;document.body.append(p);
+  const rc=t.getBoundingClientRect();const pw=p.offsetWidth,ph=p.offsetHeight;let x=Math.min(Math.max(8,rc.left-20),innerWidth-pw-8);let y=rc.bottom+6;if(y+ph>innerHeight-8)y=Math.max(8,rc.top-ph-6);p.style.left=x+'px';p.style.top=y+'px'},true);
+function vHelp(){bindCtx=null;const q=(sub.hq||'').toLowerCase();
+  return `<h1>Hilfe</h1><div class="grid2" style="margin-top:16px"><div class="card"><h3>So braust du mit Sudhaus</h3><ol style="margin:0;padding-left:20px;line-height:1.7">
+  <li><b>Anlage prüfen:</b> Unter Profile → Anlagen stehen Volumen und Verluste eurer Brauanlage. Einmal richtig eingestellt, stimmen alle Mengen.</li>
+  <li><b>Rezept anlegen:</b> Mit dem <a href="#assistent">Rezept-Assistenten</a> wählst du einen Bierstil und bekommst ein fertiges Grundrezept. Oder du importierst eines.</li>
+  <li><b>Hinweise lesen:</b> Oben im Rezept prüft Sudhaus, ob alles zusammenpasst. Bei „?“ steht, was ein Begriff bedeutet.</li>
+  <li><b>Wasser anpassen:</b> Im Rezept unter Wasser „Zugaben ins Rezept übernehmen“ klicken.</li>
+  <li><b>Einkaufen:</b> Die Einkaufsliste im Rezept zeigt, was im Lager fehlt.</li>
+  <li><b>Sud anlegen:</b> Im Rezept „Sud anlegen“. Am Brautag führt dich die Checkliste mit Kochtimer durch; „Brauprotokoll“ druckt alles aus.</li>
+  <li><b>Messen und eintragen:</b> Stammwürze, Volumen und später den Restextrakt eintragen. Daraus lernt Sudhaus die Werte eurer Anlage.</li>
+  <li><b>Gärung verfolgen:</b> Auf der <a href="#start">Startseite</a> steht, wann gestopft, gekühlt und abgefüllt wird.</li></ol></div>
+  <div class="card"><h3>Begriffe</h3><input placeholder="Begriff suchen…" value="${esc(sub.hq||'')}" oninput="SH.sub.hq=this.value;SH.render()" id="hq" style="margin-bottom:8px">${Object.entries(GLOSS).filter(([,g])=>!q||(g[0]+' '+g[1]).toLowerCase().includes(q)).map(([,g])=>`<details style="border-top:1px solid var(--line);padding:6px 0"><summary style="cursor:pointer;font-weight:600">${esc(g[0])}</summary><p style="margin:6px 0">${esc(g[1])}</p></details>`).join('')}</div></div>`}
+
+// ---------- Recipe hints ----------
+function recipeHints(rc,c){const H=[];const add=(l,t)=>H.push([l,t]);const st=allStyles().find(s2=>s2.name===rc.style);
+  if(!rc.fermentables?.length)add('i','Noch keine Malze eingetragen. Tipp: Der Rezept-Assistent erstellt ein Grundrezept.');
+  if(!rc.yeast?.name)add('i','Noch keine Hefe ausgewählt.');
+  if(!rc.equipment)add('w','Keine Anlage gewählt: Wassermengen und Verluste sind nur grob geschätzt.');
+  if(st&&c.og>0){const chk=(lbl,v,lo,hi,u,d,how)=>{if(v<lo)add('w',`${lbl} ${r(v,d)}${u} liegt unter dem Stil (${r(lo,d)}–${r(hi,d)}${u}). ${how[0]}`);else if(v>hi)add('w',`${lbl} ${r(v,d)}${u} liegt über dem Stil (${r(lo,d)}–${r(hi,d)}${u}). ${how[1]}`)};
+    chk('Stammwürze',c.og,pSg(st.og[0]),pSg(st.og[1]),' °P',1,['Mehr Malz nehmen.','Weniger Malz nehmen oder Sudgröße erhöhen.']);
+    chk('Bittere',c.ibu,st.ibu[0],st.ibu[1],' IBU',0,['Mehr Hopfen am Kochbeginn.','Weniger Hopfen am Kochbeginn.']);
+    chk('Farbe',c.ebc,st.srm[0]*1.97,st.srm[1]*1.97,' EBC',0,['Etwas dunkleres Spezialmalz zugeben.','Weniger dunkles Malz.']);
+    chk('Alkohol',c.abv,st.abv[0],st.abv[1],' %',1,['Mehr Malz oder eine stärker vergärende Hefe.','Weniger Malz.'])}
+  if(c.strike>80)add('w',`Einmaischtemperatur ${r(c.strike,0)} °C ist sehr hoch. Mehr Hauptguss verwenden oder Bottich vorheizen.`);
+  if(c.kg>0){const ratio=c.water.main/c.kg;if(ratio<2.5)add('w',`Die Maische ist sehr dick (${r(ratio,1)} L/kg). Unter 2,5 L/kg lässt sie sich schlecht rühren.`);else if(ratio>5.5)add('i',`Die Maische ist sehr dünn (${r(ratio,1)} L/kg).`)}
+  const eq=c.eq;if(num(eq.mashMax)&&c.water.mashVol>=num(eq.mashMax)-0.2)add('i','Das Maischevolumen ist an der Grenze eurer Anlage. Sudhaus hat weniger Hauptguss und dafür mehr Nachguss eingeplant.');
+  const y=findIng('yeast',rc.yeast?.name);const ft=num((rc.ferm||[])[0]?.temp);if(y&&y.tr&&ft&&(ft<y.tr[0]-1||ft>y.tr[1]+1))add('w',`Gärtemperatur ${ft} °C passt nicht zur Hefe ${y.n} (${y.tr[0]}–${y.tr[1]} °C).`);
+  const crystal=(rc.fermentables||[]).filter(f=>/cara|crystal|caramünch|karamell/i.test(f.name)&&!/carapils/i.test(f.name)).reduce((t,f)=>t+num(f.kg),0);if(c.kg&&crystal/c.kg>0.2)add('i',`${r(crystal/c.kg*100,0)} % Karamellmalz ist viel; das Bier kann süß und schwer werden.`);
+  const w=waterCalc(rc,c);if(w.ph!=null&&(w.ph>5.65||w.ph<5.15))add('w',`Maische-pH etwa ${r(w.ph,2)} (ideal 5,2–5,6). Unter Wasser die vorgeschlagenen Zugaben übernehmen.`);
+  if(c.abv>0&&y&&c.abv>12)add('i','Sehr starkes Bier: auf genug Hefe achten.');
+  return H}
+function hintsHtml(H){return H.length?H.map(([l,t])=>`<div class="hint ${l}"><i>${l==='w'?'!':'i'}</i><span>${esc(t)}</span></div>`).join(''):`<div class="hint"><i>✓</i><span>Alles im grünen Bereich: Das Rezept passt zum Stil und zur Anlage.</span></div>`}
+
+// ---------- Shopping list & cost ----------
+function needs(rc){const L=[];const push=(cat,n,a,u)=>{if(!n||!a)return;const k=cat+'|'+n.toLowerCase();const e=L.find(x=>x.k===k);if(e)e.a+=a;else L.push({k,cat,n,a,u})};
+  (rc.fermentables||[]).forEach(f=>push('ferm',f.name,num(f.kg),'kg'));(rc.hops||[]).forEach(h=>push('hop',h.name,num(h.g),'g'));(rc.miscs||[]).forEach(m=>push('misc',m.name,num(m.amount),m.unit));if(rc.yeast?.name)push('yeast',rc.yeast.name,num(rc.yeast.amount),rc.yeast.unit);return L}
+function shopData(rc){return needs(rc).map(x=>{const inv=Object.values(S.inventory).find(i=>i.cat===x.cat&&i.name.toLowerCase()===x.n.toLowerCase());const have=inv?num(inv.amount):0;const price=inv?num(inv.price):0;return Object.assign(x,{have,miss:Math.max(0,x.a-have),cost:price*x.a,priced:!!price})})}
+function shopHtml(rc,c){const D=shopData(rc);const miss=D.filter(x=>x.miss>0);const cost=D.reduce((t,x)=>t+x.cost,0);const priced=D.filter(x=>x.priced).length;
+  return `${miss.length?`<p class="small" style="margin:0 0 6px"><b>${miss.length} Zutat${miss.length>1?'en':''} fehlen im Lager:</b></p><div class="scroll"><table><tr><th>Zutat</th><th class="n">Bedarf</th><th class="n">Lager</th><th class="n">Kaufen</th></tr>${miss.map(x=>`<tr><td>${esc(x.n)}</td><td class="n">${r(x.a,x.a<10?2:0)} ${esc(x.u)}</td><td class="n">${r(x.have,x.have<10?2:0)}</td><td class="n"><b>${r(x.miss,x.miss<10?2:0)} ${esc(x.u)}</b></td></tr>`).join('')}</table></div><button class="ghost" onclick="SH.copyShop()">Liste kopieren</button>`:'<p class="small" style="color:var(--hop);margin:0">Alles da: Das Lager reicht für dieses Rezept.</p>'}
+  <div class="kv small" style="margin-top:10px">${kv([['Zutatenkosten',priced?r(cost,2)+' €':'–','preis'],['je Liter Bier',priced&&c.bottle?r(cost/c.bottle,2)+' €':'–'],['Preise bekannt für',priced+' von '+D.length+' Zutaten']])}</div>${priced<D.length?'<p class="small mute" style="margin:6px 0 0">Preise trägst du im Lager in der Spalte „€ je Einheit“ ein.</p>':''}`}
+async function copyShop(){const rc=S.recipes[param];const t='Einkaufsliste '+rc.name+'\n'+shopData(rc).filter(x=>x.miss>0).map(x=>'- '+r(x.miss,x.miss<10?2:0)+' '+x.u+' '+x.n).join('\n');try{await navigator.clipboard.writeText(t);toast('Liste kopiert')}catch(e){toast('Kopieren ging hier nicht')}}
+function scale(){const rc=S.recipes[param];const to=num($('#scaleTo')?.value);const from=num(rc.batch);if(!(to>0)||!(from>0))return toast('Bitte neue Literzahl eingeben');const f=to/from;
+  rc.fermentables.forEach(x=>x.kg=+(num(x.kg)*f).toFixed(3));rc.hops.forEach(x=>x.g=+(num(x.g)*f).toFixed(1));rc.miscs.forEach(x=>x.amount=+(num(x.amount)*f).toFixed(1));if(rc.yeast)rc.yeast.amount=+(num(rc.yeast.amount)*f).toFixed(1);rc.batch=to;save('recipes',param);render();toast('Auf '+to+' L umgerechnet')}
+
+// ---------- Start ----------
+const pad=n=>String(n).padStart(2,'0');
+function isoAdd(sx,n){const [y,m,d]=String(sx).split('-').map(Number);if(!y)return '';const dt=new Date(y,m-1,d+n);return dt.getFullYear()+'-'+pad(dt.getMonth()+1)+'-'+pad(dt.getDate())}
+const fmtD=iso=>{const [y,m,d]=iso.split('-').map(Number);return new Date(y,m-1,d).toLocaleDateString('de-AT',{weekday:'short',day:'numeric',month:'short'})};
+function fermSchedule(b){const rc=b.recipe;const start=b.fermStart||b.brewDate;if(!start)return [];const ev=[];let d=0;const steps=rc.ferm||[];const total=steps.reduce((t,x)=>t+num(x.days),0);
+  const dry=rc.hops.filter(h=>h.use==='Hopfenstopfen');let dryDay=null;
+  steps.forEach((x,i)=>{if(/stopf|dry/i.test(x.name))dryDay=d;if(i>0)ev.push({date:isoAdd(start,d),text:`${x.name}: auf ${r(num(x.temp),0)} °C`});d+=num(x.days)});
+  if(dry.length){if(dryDay==null){const ci=steps.findIndex(x=>/cold|crash|lager|reif|kühl/i.test(x.name));const end=ci>0?steps.slice(0,ci).reduce((t,x)=>t+num(x.days),0):total;dryDay=Math.max(2,end-Math.max(...dry.map(h=>num(h.time)||5)))}
+    ev.push({date:isoAdd(start,dryDay),text:'Hopfen stopfen: '+dry.map(h=>r(num(h.g),0)+' g '+h.name).join(', ')})}
+  ev.push({date:isoAdd(start,total),text:'Abfüllen oder ins Fass'});return ev.sort((a,c)=>a.date.localeCompare(c.date))}
+function vStart(){bindCtx=null;const now=today();const act=Object.entries(S.batches).filter(([,b])=>['plan','brew','ferm'].includes(b.status)).sort((a,b)=>b[1].no-a[1].no);
+  const evs=[];act.forEach(([id,b])=>{if(b.status==='plan')evs.push({date:b.brewDate||now,text:'Brautag',id,b});if(b.status==='ferm')fermSchedule(b).forEach(e=>evs.push(Object.assign(e,{id,b})))});
+  const up=evs.filter(e=>e.date>=isoAdd(now,-1)).sort((a,c)=>a.date.localeCompare(c.date)).slice(0,10);
+  const low=Object.values(S.inventory).filter(i=>num(i.amount)<=0);const done=Object.values(S.batches).filter(b=>b.status==='done'||b.status==='arch');
+  const year=now.slice(0,4);const litersYear=done.filter(b=>String(b.brewDate).startsWith(year)).reduce((t,b)=>t+(num(b.measured?.fermVol)||num(b.recipe?.batch)),0);
+  const last=done.slice().sort((a,b)=>String(b.brewDate).localeCompare(String(a.brewDate)))[0];
+  return `<h1>Servus!</h1><p class="mute" style="margin:6px 0 18px">Das steht in eurer Brauerei an.</p>
+  <div class="qa"><a href="#assistent"><b>Neues Rezept</b><span class="small">Bierstil wählen, Sudhaus macht den Rest</span></a><a href="#rezepte"><b>Sud anlegen</b><span class="small">Rezept öffnen und „Sud anlegen“</span></a><a href="#lager"><b>Lager</b><span class="small">${low.length?low.length+' Artikel leer oder im Minus':'Bestände prüfen'}</span></a><a href="#hilfe"><b>Hilfe</b><span class="small">Erste Schritte und alle Begriffe</span></a></div>
+  <div class="grid2" style="margin-top:18px"><div class="card"><h3>Als Nächstes</h3>${up.length?up.map(e=>`<div class="ev"><b>${e.date===now?'Heute':esc(fmtD(e.date))}</b><span>${esc(e.text)} · <a href="#s-${e.id}">#${e.b.no} ${esc(e.b.recipe.name)}</a></span></div>`).join(''):'<p class="mute small">Gerade nichts geplant. Zeit für einen neuen Sud?</p>'}</div>
+  <div class="card"><h3>Laufende Sude</h3>${act.length?act.map(([id,b])=>{const c=calc(b.recipe,b.eq);const st=STATUS.find(s2=>s2[0]===b.status)[1];let prog='';if(b.status==='ferm'){const start=b.fermStart||b.brewDate;const tot=(b.recipe.ferm||[]).reduce((t,x)=>t+num(x.days),0)||1;const [y,m,d]=String(start).split('-').map(Number);const days=Math.floor((new Date()-new Date(y,m-1,d))/864e5);prog=`<div class="trk" style="height:8px;margin-top:6px"><div style="position:absolute;inset:0 auto 0 0;width:${Math.min(100,Math.max(0,days/tot*100))}%;background:var(--amber);border-radius:7px"></div></div><div class="small mute">Tag ${Math.max(0,days)} von ${tot}</div>`}
+    return `<a class="item" href="#s-${id}" style="margin-bottom:8px">${glassSvg(c.ebc)}<div style="flex:1"><div><span class="pill">#${b.no}</span> <b>${esc(b.recipe.name)}</b></div><div class="small mute">${st} · gebraut ${esc(b.brewDate||'–')}</div>${prog}</div></a>`}).join(''):'<p class="mute small">Kein Sud in Arbeit.</p>'}</div></div>
+  <div class="card" style="margin-top:18px"><h3>Eure Brauerei</h3><div class="stats" style="font-size:15px;gap:28px"><span><b style="font-size:26px">${Object.keys(S.batches).length}</b> Sude</span><span><b style="font-size:26px">${r(litersYear,0)} L</b> gebraut ${year}</span><span><b style="font-size:26px">${Object.keys(S.recipes).length}</b> Rezepte</span>${last?`<span>Zuletzt: <b>#${last.no} ${esc(last.recipe.name)}</b></span>`:''}</div></div>`}
+
+// ---------- Recipe assistant ----------
+function family(n){n=n.toLowerCase();if(/hazy|new england/.test(n))return 'neipa';if(/weiss|weizen|wheat|wit|berliner|gose|lichtenhainer/.test(n))return 'weizen';if(/saison|bière|biere/.test(n))return 'saison';if(/belg|tripel|dubbel|single|golden strong|dark strong|flanders|oud|lambic|gueuze/.test(n))return 'belg';
+  if(/kölsch|altbier/.test(n))return 'gale';if(/czech/.test(n))return 'czech';if(/lager|pils|helles|märzen|bock|dunkel|schwarz|festbier|vienna|keller|leichtbier|export|rauch|baltic|roggen/.test(n))return 'lager';
+  if(/bitter|english|british|mild|scottish|irish|old ale|wee heavy|barley wine|london|porter|stout/.test(n)&&!/american/.test(n))return 'brit';return 'amer'}
+const FAM={lager:{base:['Pilsner Malt (Weyermann)'],bit:'Hallertauer Magnum',aro:['Hallertauer Mittelfrüh'],yeast:'Fermentis W-34/70 SafLager W-34/70',mash:2,ferm:2,carb:2.5},czech:{base:['Bohemian Pilsner Malt (Weyermann)'],bit:'Saazer',aro:['Saazer'],yeast:'Fermentis S-189 SafLager S-189',mash:2,ferm:2,carb:2.4},
+ gale:{base:['Pilsner Malt (Weyermann)'],bit:'Hallertauer Magnum',aro:['Tettnanger'],yeast:'Fermentis K-97 SafAle German',mash:0,ferm:0,carb:2.5},weizen:{base:['Weizenmalz hell (Weyermann)','Pilsner Malt (Weyermann)'],split:0.6,bit:'Hallertauer Mittelfrüh',aro:[],yeast:'Fermentis WB-06 SafAle Weizen',mash:3,ferm:4,carb:3.5},
+ belg:{base:['Château Pilsen 2RS (Château (Castle Malting))'],bit:'Hallertauer Magnum',aro:['Saazer'],yeast:'Fermentis BE-256 SafAle Abbaye',mash:5,ferm:0,carb:2.8},saison:{base:['Château Pilsen 2RS (Château (Castle Malting))'],bit:'Hallertauer Magnum',aro:['Saazer'],yeast:'Fermentis BE-134 SafAle Saison',mash:5,ferm:5,carb:2.8},
+ brit:{base:['Maris Otter (Simpsons)'],bit:'Challenger',aro:['East Kent Golding'],yeast:'Fermentis S-04 SafAle English',mash:0,ferm:0,carb:2.1},amer:{base:['Pale Ale Malt (Weyermann)'],bit:'Columbus',aro:['Cascade','Centennial'],yeast:'Fermentis US-05 SafAle American',mash:0,ferm:1,carb:2.4},
+ neipa:{base:['Pale Ale Malt (Weyermann)','Haferflocken'],split:0.88,bit:'Columbus',aro:['Citra','Mosaic'],yeast:'Lallemand LalBrew Verdant IPA',mash:4,ferm:1,carb:2.4}};
+function generateRecipe(styleName,batch,eqId,name){const st=allStyles().find(s2=>s2.name===styleName);if(!st)return null;const f=FAM[family(styleName)];const isIpa=/ipa/i.test(styleName);const fam=family(styleName);
+  const eq=Object.assign({},EQ_DEF,S.equipment[eqId]||{});const P=pSg((st.og[0]+st.og[1])/2),E=(st.srm[0]+st.srm[1])/2*1.97,I=(st.ibu[0]+st.ibu[1])/2;const eff=num(eq.totalEff)/100;
+  const g=(cat,k)=>findIng(cat,k)||{};const bases=f.base.map(k=>({k,x:g('ferm',k)}));
+  let spec=null;if(E>60)spec='Carafa Spezial Typ 2 (Weyermann)';else if(E>28)spec='Caramünch Typ 2 (Weyermann)';else if(E>14)spec='Münchner Malt Typ 1 (Weyermann)';
+  const sp=spec?g('ferm',spec):null;const cap=spec?(E>60?0.08:E>28?0.12:0.4):0;const extNeed=extOf(P,batch);
+  let tot=extNeed/(eff*yieldOf(1.037)),sx=0;
+  for(let i=0;i<8;i++){const mcu=Math.pow((E/1.97)/1.4922,1/0.6859)*batch*0.264172;const baseL=bases.reduce((t,b,j)=>t+(j===0?(f.split||1):1-(f.split||1))*num(b.x.ebc)/1.97,0);
+    sx=sp?Math.min(cap*tot,Math.max(0,(mcu/2.20462-(tot-sx)*baseL)/(num(sp.ebc)/1.97-baseL))):0;
+    const yb=bases.reduce((t,b,j)=>t+(j===0?(f.split||1):1-(f.split||1))*yieldOf(b.x.pot||1.037),0);tot=sx+(extNeed/eff-sx*yieldOf(sp?.pot||1.035))/yb}
+  const baseKg=tot-sx;const ferms=bases.map((b,j)=>({kg:+(baseKg*(j===0?(f.split||1):1-(f.split||1))).toFixed(2),name:b.k,ebc:num(b.x.ebc)||3.5,pot:num(b.x.pot)||1.037,type:b.x.t==='Rohfrucht'?'Rohfrucht':'Malz'})).filter(x=>x.kg>0);
+  if(sp&&sx>0.01)ferms.push({kg:+sx.toFixed(2),name:spec,ebc:num(sp.ebc),pot:num(sp.pot),type:'Malz'});
+  {const mcuT=Math.pow((E/1.97)/1.4922,1/0.6859)*batch*0.264172;const have=ferms.reduce((t,x)=>t+x.kg*2.20462*x.ebc/1.97,0);const def=mcuT-have;if(def>0.05*mcuT&&E>20){const cs=g('ferm','Carafa Spezial Typ 2 (Weyermann)');const kg=Math.min(0.06*tot,def/(2.20462*num(cs.ebc||1150)/1.97));if(kg>0.005)ferms.push({kg:+kg.toFixed(3),name:'Carafa Spezial Typ 2 (Weyermann)',ebc:num(cs.ebc)||1150,pot:num(cs.pot)||1.032,type:'Malz'})}}
+  if(E<=14&&!/weiz|wit/.test(fam))ferms.push({kg:+(tot*0.04).toFixed(2),name:'Carapils (Weyermann)',ebc:4.5,pot:1.033,type:'Malz'});
+  const hops=[];const aro=f.aro;
+  if(fam==='neipa')aro.forEach(h=>{hops.push({g:+(batch*2.5/aro.length).toFixed(0),name:h,alpha:num(g('hop',h).a),use:'Whirlpool',time:20});hops.push({g:+(batch*10/aro.length).toFixed(0),name:h,alpha:num(g('hop',h).a),use:'Hopfenstopfen',time:4})});
+  else if(isIpa||fam==='amer')aro.forEach(h=>{hops.push({g:+(batch*(isIpa?2:1)/aro.length).toFixed(0),name:h,alpha:num(g('hop',h).a),use:'Whirlpool',time:15});hops.push({g:+(batch*(isIpa?5:2.5)/aro.length).toFixed(0),name:h,alpha:num(g('hop',h).a),use:'Hopfenstopfen',time:4})});
+  else aro.forEach(h=>hops.push({g:+(batch*1/aro.length).toFixed(0),name:h,alpha:num(g('hop',h).a),use:'Kochen',time:10}));
+  const y=g('yeast',f.yeast);const mp=(PROF.mash||[])[f.mash]||{steps:[{name:'Rast',temp:67,min:60}]};const fp=(PROF.ferm||[])[f.ferm]||{steps:[{name:'Hauptgärung',temp:19,days:10}]};
+  const rc={name:name||styleName.replace(/^\d+[A-Z]?\s/,''),author:'',style:styleName,equipment:eqId,batch,boilTime:num(eq.boilTime)||60,eff:num(eq.totalEff),fermentables:ferms,hops,miscs:[],yeast:{name:f.yeast,lab:y.m||'',att:num(y.att)||78,amount:Math.max(1,Math.ceil(batch/20)),unit:'Pckg'},mash:clone(mp.steps),ferm:clone(fp.steps),carb:f.carb,folder:'Standard',notes:'Grundrezept vom Assistenten für '+styleName+'. Ziel: '+r(P,1)+' °P, '+r(I,0)+' IBU, '+r(E,0)+' EBC.',created:new Date().toISOString()};
+  const bitName=f.bit;const bh={g:0,name:bitName,alpha:num(g('hop',bitName).a)||10,use:'Kochen',time:60};rc.hops.unshift(bh);
+  const c0=calc(rc,eq);const per=tinseth(bh.alpha,1,60,sgP(c0.postP||P),batch)*num(eq.hopUtil||100)/100;bh.g=Math.max(0,Math.round((I-c0.ibu)/Math.max(per,0.0001)));if(!bh.g)rc.hops.shift();
+  return rc}
+const assist={};
+function assistSet(k,v){assist[k]=v;const p=$('#assistprev');if(p)p.innerHTML=assistPreview()}
+function assistPreview(){const rc=generateRecipe(assist.style,num(assist.batch),assist.eq,assist.name);if(!rc)return '<p class="mute">Bierstil wählen.</p>';const c=calc(rc,S.equipment[assist.eq]);const st=allStyles().find(s2=>s2.name===assist.style);
+  return `<div class="picture" style="margin-bottom:12px"><div>${glassSvg(c.ebc,90,120)}</div><div><div class="big">${r(c.abv,1)}%</div><div class="small mute">STW ${r(c.og)} °P · ${r(c.ibu,0)} IBU · ${r(c.ebc,0)} EBC</div><div class="small mute">Stil: ${r(pSg(st.og[0]),1)}–${r(pSg(st.og[1]),1)} °P · ${st.ibu[0]}–${st.ibu[1]} IBU · ${r(st.srm[0]*1.97,0)}–${r(st.srm[1]*1.97,0)} EBC</div></div></div>
+  <div class="kv small">${kv([...rc.fermentables.map(f=>[f.name,r(f.kg,2)+' kg']),...rc.hops.map(h=>[h.name+' ('+h.use+(h.use==='Hopfenstopfen'?'':' '+h.time+' min')+')',r(h.g,0)+' g']),['Hefe: '+rc.yeast.name,rc.yeast.amount+' Pckg'],['Maischen',rc.mash.map(m=>m.temp+' °C').join(' → ')],['Gärung',rc.ferm.map(m=>m.temp+' °C').join(' → ')]])}</div>
+  <button class="pri" style="margin-top:12px;width:100%" onclick="SH.makeFromAssist()">Rezept anlegen und anpassen</button>`}
+function makeFromAssist(){const rc=generateRecipe(assist.style,num(assist.batch),assist.eq,assist.name);if(!rc)return;const id=uid();S.recipes[id]=rc;save('recipes',id);go('r-'+id);toast('Rezept angelegt')}
+function vAssist(){bindCtx=null;const eqs=Object.entries(S.equipment);if(!assist.eq)assist.eq=eqs[0]?.[0]||'';if(!assist.batch)assist.batch=num(S.equipment[assist.eq]?.batch)||20;if(!assist.style)assist.style='18B American Pale Ale';
+  return `<div class="row"><a href="#rezepte" class="mute">← Rezepte</a></div><h1 style="margin:10px 0 4px">Rezept-Assistent</h1><p class="mute" style="margin:0 0 16px">Wähle Bierstil und Menge. Sudhaus stellt ein ausgewogenes Grundrezept mitten im Stil zusammen, passend zu eurer Anlage. Danach kannst du alles ändern.</p>
+  <div class="grid2"><div class="card"><div class="f" style="grid-template-columns:minmax(0,1fr)">${field('Bierstil',`<select onchange="SH.assistSet('style',this.value)">${allStyles().map(s2=>`<option${s2.name===assist.style?' selected':''}>${esc(s2.name)}</option>`).join('')}</select>`)}
+   ${field('Anlage',`<select onchange="SH.assistSet('eq',this.value)">${eqs.map(([id,e])=>`<option value="${id}"${id===assist.eq?' selected':''}>${esc(e.name)}</option>`).join('')}</select>`)}
+   ${field('Sudgröße in Litern',`<input type="number" step="any" value="${assist.batch}" oninput="SH.assistSet('batch',this.value)">`,'sud')}${field('Name (optional)',`<input value="${esc(assist.name||'')}" oninput="SH.assistSet('name',this.value)">`)}</div>
+   <p class="small mute">Malz, Hopfen und Hefe kommen aus der Zutatendatenbank und passen zur Stilfamilie, zum Beispiel deutsche Hopfen und Lagerhefe für ein Helles.</p></div>
+  <div class="card" id="assistprev">${assistPreview()}</div></div>`}
+
+// ---------- Tools ----------
+const TOOLS=[
+ ['Hopfenfrische',[['a','α-Säure laut Packung %',12],['d','Lagerzeit seit Ernte (Tage)',365],['hsi','HSI-Verlust in 6 Monaten bei 20 °C %',25],['t','Lagertemperatur °C',4],['s','Verpackung: 1 offen, 0.75 dicht, 0.5 vakuum',0.5]],v=>{const k=Math.log(100/(100-Math.min(v.hsi,99)))/180;const f=Math.exp(-k*v.d*Math.pow(2,(v.t-20)/15)*v.s);return [['Geschätzte α-Säure jetzt',r(v.a*f,1)+' %'],['Verlust',r((1-f)*100,0)+' %']]}],
+ ['Maischbottich kalibrieren',[['v','Wasser eingefüllt L',20],['tw','Wassertemperatur °C',80],['tr','Bottich vorher (Raum) °C',20],['te','Gleichgewicht nach 5 min °C',75]],v=>[['Wärmekapazität',r(v.te>v.tr?v.v*(v.tw-v.te)/(v.te-v.tr):0,2)+' L Wasser-Äquivalent'],['Eintragen bei','Anlage → Wärmekapazität Maischbottich']]],
+ ['Rast per Aufguss anheben',[['kg','Schüttung kg',5],['w','Wasser in der Maische L',15],['t1','Aktuelle Rast °C',52],['t2','Ziel-Rast °C',63],['tw','Temperatur Zugusswasser °C',98]],v=>{const x=(v.t2-v.t1)*(0.41*v.kg+v.w)/Math.max(0.1,v.tw-v.t2);return [['Zugießen',r(x,2)+' L'],['Neue Wassermenge',r(v.w+x,1)+' L'],['Neues Verhältnis',r((v.w+x)/v.kg,2)+' L/kg']]}],
+ ['Alkohol und Vergärungsgrad',[['og','Stammwürze °P',12.5],['fg','Restextrakt °P',2.5]],v=>{const a=abvOf(v.og,v.fg),ogs=sgP(v.og),fgs=sgP(v.fg);const re=0.1808*v.og+0.8192*v.fg;const abw=a*0.79/fgs;return [['Alkohol',r(a,2)+' % vol'],['Scheinbarer Vergärungsgrad',r((1-(fgs-1)/(ogs-1))*100,1)+' %'],['Wirklicher Restextrakt',r(re,2)+' °P'],['Energie je 100 ml',r((6.9*abw+4*(re-0.1))*fgs,0)+' kcal']]}],
+ ['Refraktometer',[['b1','Brix am Anfang',13],['b2','Brix jetzt (0 = keine)',0],['wcf','Korrekturfaktor',1.04]],v=>{const o=v.b1/v.wcf;const out=[['Stammwürze',r(o,2)+' °P / '+r(sgP(o),3)]];if(v.b2>0){const f=v.b2/v.wcf;const fg=1-0.0044993*o+0.011774*f+0.00027581*o*o-0.0012717*f*f-0.0000072800*o**3+0.000063293*f**3;out.push(['Restextrakt',r(pSg(fg),2)+' °P / '+r(fg,3)],['Alkohol',r((sgP(o)-fg)*131.25,2)+' %'])}return out}],
+ ['Spindel-Temperaturkorrektur',[['p','Gemessen °P',13],['t','Probentemperatur °C',30],['cal','Kalibriert auf °C',20]],v=>{const f=c=>{const t=c*9/5+32;return 1.00130346-0.000134722124*t+0.00000204052596*t*t-0.00000000232820948*t**3};const sg=sgP(v.p)*f(v.t)/f(v.cal);return [['Korrigiert',r(pSg(sg),2)+' °P / '+r(sg,3)]]}],
+ ['Karbonisierung',[['vols','Ziel vol CO₂',2.4],['t','Biertemperatur °C',4],['l','Liter',20]],v=>[['Fass: Druck',r(kegBar(v.vols,v.t),2)+' bar'],['Flasche: Speisezucker',r(Math.max(0,v.vols-residualCO2(v.t))*4*v.l,0)+' g (Saccharose)'],['Flasche: Glukose',r(Math.max(0,v.vols-residualCO2(v.t))*4.4*v.l,0)+' g'],['Restkohlensäure',r(residualCO2(v.t),2)+' vol']]],
+ ['Einmaischtemperatur',[['kg','Schüttung kg',5],['l','Hauptguss L',17],['tg','Malztemperatur °C',20],['tm','Ziel-Rasttemperatur °C',67]],v=>[['Wasser erhitzen auf',r(strikeT(v.l/v.kg,v.tg,v.tm),1)+' °C'],['Verhältnis',r(v.l/v.kg,2)+' L/kg']]],
+ ['Verdünnen oder Einkochen',[['v','Volumen L',20],['p1','Jetzt °P',14],['p2','Ziel °P',12.5]],v=>{const e=extOf(v.p1,v.v);const v2=e/(v.p2/100*sgP(v.p2));return [[v2>=v?'Wasser zugeben':'Einkochen um',r(Math.abs(v2-v.v),2)+' L'],['Endvolumen',r(v2,2)+' L']]}],
+ ['Hefemenge',[['l','Würze L',20],['p','Stammwürze °P',12],['rate','Mio. Zellen/ml/°P (Ale 0,75, Lager 1,5)',0.75]],v=>{const bn=v.rate*v.l*1000*v.p/1000;return [['Benötigte Zellen',r(bn,0)+' Mrd.'],['Trockenhefe (ca. 10 Mrd./g)',r(bn/10,1)+' g'],['Flüssighefe-Packungen (100 Mrd.)',r(bn/100,1)]]}],
+ ['Umrechnung',[['p','°Plato',12],['ebc','EBC',10],['c','°C',20],['l','Liter',20]],v=>[['°P → SG',r(sgP(v.p),4)],['EBC → SRM',r(v.ebc/1.97,1)],['°C → °F',r(v.c*9/5+32,1)],['Liter → US gal',r(v.l*0.264172,2)],['Brix ≈ °P (Würze)',r(v.p*1.04,1)+' Brix']]]];
+const toolVals={};
+function vTools(){bindCtx=null;return `<h1>Werkzeuge</h1><div class="grid3" style="margin-top:16px">${TOOLS.map((t,i)=>{toolVals[i]=toolVals[i]||Object.fromEntries(t[1].map(f=>[f[0],f[2]]));return `<div class="card"><h3>${t[0]}</h3><div class="f">${t[1].map(f=>field(f[1],`<input type="number" step="any" value="${toolVals[i][f[0]]}" oninput="SH.tool(${i},'${f[0]}',this.value)">`)).join('')}</div><div class="kv" style="margin-top:12px" id="tool${i}">${kv(t[2](toolVals[i]))}</div></div>`}).join('')}</div>`}
+function tool(i,k,v){toolVals[i][k]=num(v);$('#tool'+i).innerHTML=kv(TOOLS[i][2](toolVals[i]))}
+
+// ---------- BeerXML ----------
+function importXml(){const f=$('#xmlfile');f.value='';f.onchange=async()=>{const file=f.files[0];if(!file)return;try{const doc=new DOMParser().parseFromString(await file.text(),'text/xml');const recs=[...doc.getElementsByTagName('RECIPE')];if(!recs.length)throw 0;let last;
+  for(const x of recs){const t=(el,n)=>el.getElementsByTagName(n)[0]?.textContent?.trim()||'';const kids=(n,c)=>[...x.getElementsByTagName(n)].filter(e=>e.parentNode.nodeName===c);
+   const useMap={'boil':'Kochen','first wort':'Vorderwürze','aroma':'Whirlpool','dry hop':'Hopfenstopfen','mash':'Kochen'};
+   const sty=t(x,'STYLE')?t(x.getElementsByTagName('STYLE')[0],'NAME'):'';
+   const eqId=Object.keys(S.equipment)[0]||'';const yst=x.getElementsByTagName('YEAST')[0];
+   const rc={name:t(x,'NAME')||'Import',author:t(x,'BREWER'),style:allStyles().find(s=>sty&&s.name.toLowerCase().includes(sty.toLowerCase()))?.name||'',equipment:eqId,batch:num(t(x,'BATCH_SIZE'))||20,boilTime:num(t(x,'BOIL_TIME'))||60,eff:num(t(x,'EFFICIENCY'))||70,
+    fermentables:kids('FERMENTABLE','FERMENTABLES').map(e=>{const ty=t(e,'TYPE').toLowerCase();return {kg:num(t(e,'AMOUNT')),name:t(e,'NAME'),ebc:+(num(t(e,'COLOR'))*1.97).toFixed(1),pot:+(1+num(t(e,'YIELD'))/100*0.04621).toFixed(3),type:ty.includes('sugar')?'Zucker':ty.includes('extract')?'Extrakt':ty.includes('adjunct')?'Rohfrucht':'Malz'}}),
+    hops:kids('HOP','HOPS').map(e=>{const u=useMap[t(e,'USE').toLowerCase()]||'Kochen';const tm=num(t(e,'TIME'));return {g:+(num(t(e,'AMOUNT'))*1000).toFixed(1),name:t(e,'NAME'),alpha:num(t(e,'ALPHA')),use:u,time:u==='Hopfenstopfen'?Math.round(tm/1440)||tm:tm}}),
+    miscs:kids('MISC','MISCS').map(e=>({amount:+(num(t(e,'AMOUNT'))*1000).toFixed(1),unit:t(e,'AMOUNT_IS_WEIGHT').toLowerCase()==='false'?'ml':'g',name:t(e,'NAME'),use:({mash:'Maischen',boil:'Kochen',primary:'Gärung',secondary:'Gärung',bottling:'Abfüllung'})[t(e,'USE').toLowerCase()]||'Kochen',time:num(t(e,'TIME'))})),
+    yeast:yst?{name:t(yst,'NAME'),lab:t(yst,'LABORATORY'),att:num(t(yst,'ATTENUATION'))||78,amount:1,unit:'Pckg'}:{name:'',lab:'',att:78,amount:1,unit:'Pckg'},
+    mash:[...x.getElementsByTagName('MASH_STEP')].map(e=>({name:t(e,'NAME'),temp:num(t(e,'STEP_TEMP')),min:num(t(e,'STEP_TIME'))})),
+    ferm:[{name:'Hauptgärung',temp:num(t(x,'PRIMARY_TEMP'))||19,days:num(t(x,'PRIMARY_AGE'))||10}],carb:num(t(x,'CARBONATION'))||2.4,notes:t(x,'NOTES'),created:new Date().toISOString()};
+   last=uid();S.recipes[last]=rc;save('recipes',last)}
+  toast(recs.length+' Rezept(e) importiert');go('r-'+last)}catch(e){toast('Datei konnte nicht gelesen werden')}};f.click()}
+async function exportXml(id){const rc=S.recipes[id];const c=recipeStats(rc);const x=s=>esc(s);
+  const xml=`<?xml version="1.0" encoding="UTF-8"?>\n<RECIPES><RECIPE><NAME>${x(rc.name)}</NAME><VERSION>1</VERSION><TYPE>All Grain</TYPE><BREWER>${x(rc.author)}</BREWER><BATCH_SIZE>${c.batch}</BATCH_SIZE><BOIL_SIZE>${r(c.preCold,2)}</BOIL_SIZE><BOIL_TIME>${c.boil}</BOIL_TIME><EFFICIENCY>${num(rc.eff)}</EFFICIENCY><OG>${r(sgP(c.og),3)}</OG><FG>${r(sgP(c.fg),3)}</FG><CARBONATION>${num(rc.carb)}</CARBONATION>
+<STYLE><NAME>${x(rc.style)}</NAME><VERSION>1</VERSION></STYLE>
+<FERMENTABLES>${rc.fermentables.map(f=>`<FERMENTABLE><NAME>${x(f.name)}</NAME><VERSION>1</VERSION><TYPE>${f.type==='Zucker'?'Sugar':f.type==='Extrakt'?'Extract':f.type==='Rohfrucht'?'Adjunct':'Grain'}</TYPE><AMOUNT>${num(f.kg)}</AMOUNT><YIELD>${r(yieldOf(f.pot)*100,1)}</YIELD><COLOR>${r(num(f.ebc)/1.97,1)}</COLOR></FERMENTABLE>`).join('')}</FERMENTABLES>
+<HOPS>${rc.hops.map(h=>`<HOP><NAME>${x(h.name)}</NAME><VERSION>1</VERSION><ALPHA>${num(h.alpha)}</ALPHA><AMOUNT>${num(h.g)/1000}</AMOUNT><USE>${{Vorderwürze:'First Wort',Kochen:'Boil',Whirlpool:'Aroma',Hopfenstopfen:'Dry Hop'}[h.use]}</USE><TIME>${h.use==='Hopfenstopfen'?num(h.time)*1440:num(h.time)}</TIME></HOP>`).join('')}</HOPS>
+<MISCS>${rc.miscs.map(m=>`<MISC><NAME>${x(m.name)}</NAME><VERSION>1</VERSION><TYPE>Other</TYPE><USE>${{Maischen:'Mash',Kochen:'Boil',Whirlpool:'Boil',Gärung:'Primary',Abfüllung:'Bottling'}[m.use]||'Boil'}</USE><TIME>${num(m.time)}</TIME><AMOUNT>${num(m.amount)/1000}</AMOUNT><AMOUNT_IS_WEIGHT>${m.unit==='ml'?'FALSE':'TRUE'}</AMOUNT_IS_WEIGHT></MISC>`).join('')}</MISCS>
+<YEASTS><YEAST><NAME>${x(rc.yeast.name)}</NAME><VERSION>1</VERSION><TYPE>Ale</TYPE><FORM>Dry</FORM><AMOUNT>0.011</AMOUNT><LABORATORY>${x(rc.yeast.lab)}</LABORATORY><ATTENUATION>${num(rc.yeast.att)}</ATTENUATION></YEAST></YEASTS>
+<MASH><NAME>Maische</NAME><VERSION>1</VERSION><GRAIN_TEMP>20</GRAIN_TEMP><MASH_STEPS>${rc.mash.map(m=>`<MASH_STEP><NAME>${x(m.name)}</NAME><VERSION>1</VERSION><TYPE>Infusion</TYPE><STEP_TEMP>${num(m.temp)}</STEP_TEMP><STEP_TIME>${num(m.min)}</STEP_TIME></MASH_STEP>`).join('')}</MASH_STEPS></MASH><NOTES>${x(rc.notes)}</NOTES></RECIPE></RECIPES>`;
+  await saveFile((rc.name||'rezept').replace(/[^\p{L}\p{N} _-]/gu,'')+'.xml',xml,'text/xml')}
+
+// ---------- misc actions ----------
+function del(btn,col,id,back){if(btn.dataset.sure!=='1'){btn.dataset.sure='1';const t=btn.textContent;btn.textContent='Wirklich löschen?';btn.style.color='var(--bad)';setTimeout(()=>{btn.dataset.sure='';btn.textContent=t},3000);return}
+  remove(col,id).then(()=>{if(back)go(back);else render()})}
+function setStatus(s){const b=S.batches[param];b.status=s;b.log.push({at:new Date().toISOString(),text:STATUS.find(x=>x[0]===s)[1]});if(s==='ferm'&&!b.fermStart)b.fermStart=today();save('batches',param);sub.tab=null;render()}
+function batchTab(k){sub.tab=k;sub.tabFor=param;render()}
+function addLog(){const t=$('#logTxt').value.trim();if(!t)return;const b=S.batches[param];b.log.push({at:new Date().toISOString(),text:t});save('batches',param);render()}
+function addReading(){const b=S.batches[param];const p=$('#rdP').value;if(p==='')return toast('Bitte °P eingeben');b.readings=b.readings||[];b.readings.push({date:$('#rdDate').value||today(),p:num(p),t:$('#rdT').value===''?'':num($('#rdT').value)});b.readings.sort((a,c)=>a.date.localeCompare(c.date));save('batches',param);render()}
+function delReading(i){const b=S.batches[param];b.readings.splice(i,1);save('batches',param);render()}
+function openBatchRecipe(){const b=S.batches[param];if(b.recipeId&&S.recipes[b.recipeId])go('r-'+b.recipeId);else toast('Originalrezept nicht mehr vorhanden')}
+
+window.SH={newRecipe,addRow,delRow,copyRecipe,brewRecipe,importXml,exportXml,del,setStatus,batchTab,addLog,addReading,delReading,openBatchRecipe,timer,deduct,addInv,setInv,newEq,tool,sub,render:()=>{const a=document.activeElement?.id;render();if(a){const e=document.getElementById(a);if(e){e.focus();const v=e.value;e.value='';e.value=v}}},ptab:k=>{sub.ptab=k;render()},newProf,copyProf,setProf,profStep,newStyle,setStyle,loadProf,saveProf,importMmum,exportAll,importFile,bfConvert,setNext:v=>{S.meta.nextBatch=num(v);saveMeta()},addIng,setIng,ingToInv,icat:k=>{sub.icat=k;render()},isearch:v=>{sub.iq=v;const t=$('#ingtbl');if(t)t.innerHTML=ingTable()},refreshList:()=>{const l=$('#rlist');if(!l)return;const tmp=document.createElement('div');tmp.innerHTML=recipeList();l.replaceWith(tmp.querySelector('#rlist'))},rtag:t=>{sub.tag=t;SH.refreshList()},saveVersion,restoreVersion,applySalts,logout:()=>db&&db.signOut&&db.signOut(),scale,copyShop,makeFromAssist,assistSet,setDefWater:v=>{S.meta.defaultWater=v;saveMeta();toast('Standard-Brauwasser gespeichert')},eqApply:(k,v)=>{S.equipment[param][k]=+v;save('equipment',param);render();toast('In die Anlage übernommen')},eqKg:v=>{sub.eqkg=num(v);const x=$('#eqsum');if(x)x.innerHTML=eqSummary(S.equipment[param])},protocol};
+
+// ---------- boot ----------
+function canRerender(){const a=document.activeElement;if(dirty.size)return false;return !(a&&$('#app').contains(a)&&/INPUT|TEXTAREA|SELECT/.test(a.tagName))}
+let reTimer;function scheduleRender(){clearTimeout(reTimer);reTimer=setTimeout(()=>{if(canRerender())render();else scheduleRender()},400)}
+// ---------- File download (Claude or normal browser) ----------
+async function saveFile(name,data,mime){const dl=!window.SUDHAUS_CONFIG&&await window.claude?.use?.('downloads');
+  if(dl){try{await dl.save({filename:name,data})}catch(e){if(e?.code!=='declined')toast('Download abgebrochen')}return}
+  try{const url=URL.createObjectURL(new Blob([data],{type:mime||'application/octet-stream'}));const a=document.createElement('a');a.href=url;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),4000)}catch(e){toast('Download ist hier nicht verfügbar')}}
+
+// ---------- Supabase storage (GitHub version) ----------
+function loginBox(sb,mode){return new Promise(res=>{const o=document.createElement('div');o.id='login';o.style.cssText='position:fixed;inset:0;z-index:30;background:var(--bg);display:grid;place-items:center;padding:16px';
+  const draw=(m,msg)=>{o.innerHTML=`<form class="card" style="width:min(380px,100%)"><div class="brand" style="color:var(--amber);margin-bottom:6px">Sudhaus</div><h2 style="margin-bottom:12px">${m==='set'?'Neues Passwort festlegen':m==='reset'?'Passwort zurücksetzen':'Anmelden'}</h2>
+    ${m!=='set'?`<label>E-Mail</label><input id="lgE" type="email" autocomplete="email" required style="margin-bottom:10px">`:''}${m!=='reset'?`<label>${m==='set'?'Neues Passwort (mind. 8 Zeichen)':'Passwort'}</label><input id="lgP" type="password" autocomplete="${m==='set'?'new-password':'current-password'}" required minlength="${m==='set'?8:1}" style="margin-bottom:12px">`:''}
+    <p class="small" id="lgMsg" style="min-height:1.2em;color:var(--bad)">${esc(msg||'')}</p><button class="pri" style="width:100%">${m==='set'?'Speichern':m==='reset'?'Link zum Zurücksetzen schicken':'Anmelden'}</button>
+    ${m==='login'?'<p class="small" style="margin-top:10px"><a href="#" id="lgR">Passwort vergessen?</a></p>':m==='reset'?'<p class="small" style="margin-top:10px"><a href="#" id="lgB">Zurück zur Anmeldung</a></p>':''}
+    <p class="small mute" style="margin-top:8px">Zugang bekommst du von der Person, die Sudhaus für euren Verein verwaltet.</p></form>`;
+    o.querySelector('#lgR')?.addEventListener('click',e=>{e.preventDefault();draw('reset')});o.querySelector('#lgB')?.addEventListener('click',e=>{e.preventDefault();draw('login')});
+    o.querySelector('form').addEventListener('submit',async e=>{e.preventDefault();const em=o.querySelector('#lgE')?.value.trim(),pw=o.querySelector('#lgP')?.value;const msgEl=o.querySelector('#lgMsg');msgEl.textContent='…';
+      if(m==='login'){const {error}=await sb.auth.signInWithPassword({email:em,password:pw});if(error){msgEl.textContent='Anmeldung fehlgeschlagen: E-Mail oder Passwort stimmt nicht.';return}o.remove();res()}
+      else if(m==='reset'){const {error}=await sb.auth.resetPasswordForEmail(em,{redirectTo:location.origin+location.pathname});msgEl.style.color='var(--hop)';msgEl.textContent=error?'Das ging nicht, bitte später nochmal versuchen.':'Wenn die Adresse bekannt ist, kommt gleich eine E-Mail mit einem Link.'}
+      else{const {error}=await sb.auth.updateUser({password:pw});if(error){msgEl.textContent='Passwort konnte nicht gespeichert werden: '+error.message;return}o.remove();toast('Passwort gespeichert');res()}})};
+  draw(mode);document.body.append(o)})}
+async function supaDb(){const cfg=window.SUDHAUS_CONFIG;if(!cfg||!window.supabase||!cfg.url||/DEIN/.test(cfg.url)){return null}
+  const hashType=new URLSearchParams(location.hash.slice(1)).get('type');
+  const sb=window.supabase.createClient(cfg.url,cfg.anonKey);window.SB=sb;
+  let {data:{session}}=await sb.auth.getSession();
+  if(/access_token|type=/.test(location.hash))history.replaceState(null,'',location.pathname+'#start');
+  if(!session)await loginBox(sb,'login');else if(hashType==='invite'||hashType==='recovery')await loginBox(sb,'set');
+  const cache={},listeners={},loading={};
+  const emit=col=>{const docs=[...(cache[col]||new Map()).entries()].map(([id,d])=>({id,exists:true,data:()=>d,metadata:{fromCache:false,hasPendingWrites:false}}));(listeners[col]||[]).forEach(f=>{try{f({docs,size:docs.length,empty:!docs.length,docChanges:()=>[],metadata:{fromCache:false}})}catch(e){console.warn(e)}})};
+  const load=async col=>{if(loading[col])return loading[col];loading[col]=(async()=>{const m=new Map();let from=0;for(;;){const {data,error}=await sb.from('docs').select('id,data').eq('col',col).range(from,from+999);if(error)throw error;data.forEach(r=>m.set(r.id,r.data));if(data.length<1000)break;from+=1000}cache[col]=m;emit(col)})();return loading[col]};
+  sb.channel('sudhaus-docs').on('postgres_changes',{event:'*',schema:'public',table:'docs'},p=>{const rec=p.eventType==='DELETE'?p.old:p.new;if(!rec||!rec.col||!cache[rec.col])return;if(p.eventType==='DELETE')cache[rec.col].delete(rec.id);else cache[rec.col].set(rec.id,rec.data);emit(rec.col)}).subscribe();
+  const err=e=>({code:'unavailable',message:e?.message||String(e)});
+  return {collection(col){return {onSnapshot(next,onErr){(listeners[col]=listeners[col]||[]).push(next);if(cache[col])emit(col);else load(col).catch(e=>onErr&&onErr(err(e)));return()=>{listeners[col]=(listeners[col]||[]).filter(f=>f!==next)}}}},
+    doc(path){const [col,id]=path.split('/');return {
+      async set(body){cache[col]=cache[col]||new Map();cache[col].set(id,body);const {error}=await sb.from('docs').upsert({col,id,data:body,updated_at:new Date().toISOString()});if(error)throw err(error)},
+      async delete(){cache[col]?.delete(id);const {error}=await sb.from('docs').delete().eq('col',col).eq('id',id);if(error)throw err(error)},
+      onSnapshot(next,onErr){const f=snap=>{const d=snap.docs.find(x=>x.id===id);next({id,exists:!!d,data:()=>d?d.data():undefined,metadata:{fromCache:false}})};(listeners[col]=listeners[col]||[]).push(f);if(cache[col])emit(col);else load(col).catch(e=>onErr&&onErr(err(e)));return()=>{}}}},
+    signOut:async()=>{await sb.auth.signOut();location.reload()},user:session?.user?.email||(await sb.auth.getUser()).data?.user?.email||''}}
+
+async function boot(){
+  fetch('data/profiles.json').then(r=>{if(!r.ok)throw 0;return r.json()}).then(d=>{if(d&&d.styles){STYLES=d.styles;PROF=d;if(S.ready)scheduleRender()}}).catch(()=>{});
+  fetch('data/ingredients.json').then(r=>{if(!r.ok)throw 0;return r.json()}).then(d=>{if(d&&d.malts){ING=d;if(S.ready)scheduleRender()}}).catch(()=>{});
+  try{db=window.SUDHAUS_CONFIG?await supaDb():await window.claude?.use?.('db')}catch(e){console.warn(e);db=null}
+  if(!db){S.ready=true;parseHash();const n=document.createElement('p');n.className='note';n.textContent=window.SUDHAUS_CONFIG?'Keine Verbindung zur Datenbank. Prüfe die Datei config.js (Supabase-Adresse und Schlüssel) und die Internetverbindung.':'Speicher ist in dieser Ansicht nicht verfügbar. Änderungen gehen beim Schließen verloren.';$('main').prepend(n);return}
+  const cols=['recipes','batches','equipment','inventory','ingredients','styles','mashProfiles','fermProfiles','waterProfiles'];let got=0;
+  const to=setTimeout(()=>{if(!S.ready){S.ready=true;parseHash();toast('Daten noch nicht erreichbar')}},10000);
+  cols.forEach(col=>db.collection(col).onSnapshot(snap=>{const o={};snap.docs.forEach(d=>{o[d.id]=dirty.has(col+'/'+d.id)&&S[col][d.id]?S[col][d.id]:clone(d.data())});dirty.forEach(k=>{const [c2,id2]=k.split('/');if(c2===col&&!o[id2]&&S[col][id2])o[id2]=S[col][id2]});S[col]=o;
+    if(!S.ready){got|=1<<cols.indexOf(col);if(got===(1<<cols.length)-1){S.ready=true;clearTimeout(to);parseHash()}}else scheduleRender()},e=>{console.warn(e);if(!S.ready){S.ready=true;clearTimeout(to);parseHash()}toast('Verbindung zum Speicher verloren')}));
+  db.doc('meta/settings').onSnapshot(s=>{if(s.exists)S.meta=clone(s.data())},()=>{});
+}
+parseHash();boot();
+}
+</script>
+
+</body>
+</html>
