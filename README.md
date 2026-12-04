@@ -8,8 +8,7 @@ Sudhaus läuft als Webseite auf **GitHub Pages**. Die Daten (Rezepte, Sude, Lage
 | --- | --- |
 | `index.html` | die App |
 | `config.js` | Verbindung zu eurer Supabase-Datenbank (einmal ausfüllen) |
-| `data/` | Zutatendatenbank, Bierstile, Standardprofile |
-| `supabase/schema.sql` | richtet die Datenbank ein (einmal ausführen) |
+| `ingredients.json`, `profiles.json` | Zutatendatenbank, Bierstile, Standardprofile |
 | `manifest.json`, `icon-*.png` | damit Sudhaus am Handy wie eine App aussieht |
 
 ## Einrichten in 5 Schritten (etwa 1 Stunde)
@@ -21,7 +20,7 @@ Sudhaus läuft als Webseite auf **GitHub Pages**. Die Daten (Rezepte, Sude, Lage
 
 ### 2. Datenbank einrichten
 1. Links **SQL Editor** → **New query**.
-2. Den kompletten Inhalt von `supabase/schema.sql` einfügen → **Run**. Es sollte „Success“ erscheinen.
+2. Den kompletten Inhalt von `schema.sql` (liegt in der ZIP neben dem Ordner `sudhaus`, kommt nicht auf GitHub) einfügen → **Run**. Es sollte „Success“ erscheinen.
 
 ### 3. Zugang absichern und Mitglieder anlegen
 1. **Authentication** → **Sign In / Providers**: **Allow new users to sign up** ausschalten und speichern. So kann sich niemand Fremdes selbst registrieren.
@@ -31,7 +30,7 @@ Sudhaus läuft als Webseite auf **GitHub Pages**. Die Daten (Rezepte, Sude, Lage
 ### 4. App auf GitHub stellen
 1. Auf github.com ein Konto anlegen.
 2. **New repository**: Name `sudhaus`, **Public**, anlegen.
-3. Auf **uploading an existing file** klicken und den ganzen Inhalt dieses Ordners hineinziehen (inklusive der Ordner `data` und `supabase`). Unten **Commit changes**.
+3. Auf **uploading an existing file** klicken, auf **choose your files** klicken und alle Dateien aus dem Ordner `sudhaus` auswählen (es gibt keine Unterordner). Unten **Commit changes**.
 4. In der Liste `config.js` öffnen → Stift-Symbol → die zwei Werte aus Schritt 3 eintragen → **Commit changes**.
 5. **Settings** → **Pages** → bei **Branch** `main` und `/ (root)` wählen → **Save**. Nach 1–2 Minuten steht oben die Adresse, z. B. `https://DEIN-NAME.github.io/sudhaus/`.
 6. Zurück in Supabase: **Authentication** → **URL Configuration** → **Site URL** auf diese Adresse setzen (für „Passwort vergessen“).
@@ -45,5 +44,5 @@ Fertig. Am Handy die Adresse öffnen und über das Browser-Menü **Zum Home-Bild
 ## Gut zu wissen
 - **Pause im Gratis-Tarif:** Supabase pausiert kostenlose Projekte nach längerer Zeit ohne Nutzung. Dann im Supabase-Dashboard auf **Restore** klicken; die Daten bleiben erhalten.
 - **Sicherung:** Regelmäßig unter **Daten** eine Sicherung herunterladen.
-- **Updates:** Neue Versionen von `index.html` (oder `data/…`) einfach wie in Schritt 4.3 hochladen und überschreiben. `config.js` dabei nicht überschreiben.
+- **Updates:** Neue Versionen von `index.html` (oder den `.json`-Dateien) einfach wie in Schritt 4.3 hochladen und überschreiben. `config.js` dabei nicht überschreiben.
 - **Der Schlüssel in `config.js` ist öffentlich** – das ist so gedacht. Zugriff auf die Daten haben trotzdem nur angemeldete Mitglieder (Regeln in `schema.sql`).

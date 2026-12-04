@@ -918,8 +918,8 @@ async function supaDb(){const cfg=window.SUDHAUS_CONFIG;if(!cfg||!window.supabas
     signOut:async()=>{await sb.auth.signOut();location.reload()},user:session?.user?.email||(await sb.auth.getUser()).data?.user?.email||''}}
 
 async function boot(){
-  fetch('data/profiles.json').then(r=>{if(!r.ok)throw 0;return r.json()}).then(d=>{if(d&&d.styles){STYLES=d.styles;PROF=d;if(S.ready)scheduleRender()}}).catch(()=>{});
-  fetch('data/ingredients.json').then(r=>{if(!r.ok)throw 0;return r.json()}).then(d=>{if(d&&d.malts){ING=d;if(S.ready)scheduleRender()}}).catch(()=>{});
+  fetch('profiles.json').then(r=>{if(!r.ok)throw 0;return r.json()}).then(d=>{if(d&&d.styles){STYLES=d.styles;PROF=d;if(S.ready)scheduleRender()}}).catch(()=>{});
+  fetch('ingredients.json').then(r=>{if(!r.ok)throw 0;return r.json()}).then(d=>{if(d&&d.malts){ING=d;if(S.ready)scheduleRender()}}).catch(()=>{});
   try{db=window.SUDHAUS_CONFIG?await supaDb():await window.claude?.use?.('db')}catch(e){console.warn(e);db=null}
   if(!db){S.ready=true;parseHash();const n=document.createElement('p');n.className='note';n.textContent=window.SUDHAUS_CONFIG?'Keine Verbindung zur Datenbank. Prüfe die Datei config.js (Supabase-Adresse und Schlüssel) und die Internetverbindung.':'Speicher ist in dieser Ansicht nicht verfügbar. Änderungen gehen beim Schließen verloren.';$('main').prepend(n);return}
   const cols=['recipes','batches','equipment','inventory','ingredients','styles','mashProfiles','fermProfiles','waterProfiles'];let got=0;
