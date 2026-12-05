@@ -235,11 +235,11 @@ async function saveMeta(){if(db){try{await db.doc('meta/settings').set(clone(S.m
 let route='rezepte',param=null,sub={};
 function go(h){location.hash=h}
 function parseHash(){const h=(location.hash||'#start').slice(1);const m=h.match(/^(r|s|a)-(.+)$/);if(m){route={r:'rezept',s:'sud',a:'anlage'}[m[1]];param=m[2]}else{route=h||'rezepte';param=null}
-  document.querySelectorAll('#nav a').forEach(a=>a.classList.toggle('on',a.dataset.n===({rezept:'rezepte',assistent:'rezepte',sud:'sude',anlage:'mehr',anlagen:'mehr',profile:'mehr',zutaten:'mehr',werkzeuge:'mehr',daten:'mehr',hilfe:'mehr',mitglieder:'mehr'}[route]||route)));render()}
+  document.querySelectorAll('#nav a').forEach(a=>a.classList.toggle('on',a.dataset.n===({rezept:'rezepte',assistent:'rezepte',sud:'sude',anlage:'mehr',anlagen:'mehr',profile:'mehr',zutaten:'mehr',werkzeuge:'mehr',daten:'mehr',hilfe:'mehr',mitglieder:'mehr',steuerung:'mehr'}[route]||route)));render()}
 addEventListener('hashchange',parseHash);
 function render(){const app=$('#app');
   if(!S.ready){app.innerHTML='<p class="mute">Lade Daten…</p>';return}
-  const v={rezepte:vRecipes,rezept:vRecipe,sude:vBatches,sud:vBatch,lager:vInventory,zutaten:vIngredients,anlagen:vProfiles,profile:vProfiles,anlage:vEquip,werkzeuge:vTools,daten:vData,start:vStart,hilfe:vHelp,assistent:vAssist,mehr:vMore,mitglieder:vMembers}[route]||vStart;
+  const v={rezepte:vRecipes,rezept:vRecipe,sude:vBatches,sud:vBatch,lager:vInventory,zutaten:vIngredients,anlagen:vProfiles,profile:vProfiles,anlage:vEquip,werkzeuge:vTools,daten:vData,start:vStart,hilfe:vHelp,assistent:vAssist,mehr:vMore,mitglieder:vMembers,steuerung:vCtrl}[route]||vStart;
   app.innerHTML=v();afterRender()}
 let afterFns=[];function afterRender(){const f=afterFns;afterFns=[];f.forEach(x=>x())}
 
@@ -395,7 +395,7 @@ function vBatch(){const b=S.batches[param];if(!b)return `<div class="empty">Sud 
   } else if(tab==='brew'){
     const steps=brewSteps(rc,c);
     body=`<div class="grid2"><div class="card"><h3>Brautag</h3>${steps.map((s,i)=>`<label class="step ${b.checks?.['s'+i]?'done':''}" style="color:var(--ink);font-size:15px"><input type="checkbox" data-p="checks.s${i}" ${b.checks?.['s'+i]?'checked':''} onchange="this.parentNode.classList.toggle('done',this.checked)"><span>${s}</span></label>`).join('')}</div>
-     <div style="display:grid;gap:18px;align-content:start"><div class="card"><h3>Brauanlage</h3><p class="small mute" style="margin:0 0 8px">Temperaturen und Steuerung eures SmartPID laufen in der SmartPID-App.</p><a class="btn" href="https://mybrew.smartpid.com" style="display:inline-flex;align-items:center;text-decoration:none">SmartPID öffnen (mybrew)</a></div><div class="card"><h3>Kochtimer</h3><div class="timer" id="tmr">${String(c.boil).padStart(2,'0')}:00</div><div class="row" style="margin:10px 0"><button class="pri" onclick="SH.timer('start')" id="tbtn">Start</button><button onclick="SH.timer('reset')">Zurücksetzen</button></div><div id="tnext" class="small"></div></div>
+     <div style="display:grid;gap:18px;align-content:start"><div class="card"><h3>Brauanlage</h3>${CT.st==='verbunden'?`<div class="kv small">${kv([['Maische',CT.ch.mash.temp!=null?r(num(CT.ch.mash.temp),1)+' °C (Soll '+r(num(CT.ch.mash.SP),1)+')':'–'],['Nachguss',CT.ch.HLT.temp!=null?r(num(CT.ch.HLT.temp),1)+' °C':'–']])}</div>`:'<p class="small mute" style="margin:0 0 8px">SmartPID live sehen und steuern, Rezept übertragen.</p>'}<a class="btn" href="#steuerung" onclick="SH.ctBatch('${param}');SH.sub.ctrc='${param}'" style="display:inline-flex;align-items:center;text-decoration:none;margin-top:8px">Steuerung öffnen</a>${b.ctrlLog?.length>1?`<div style="margin-top:12px">${ctChart(b.ctrlLog)}</div>`:''}</div><div class="card"><h3>Kochtimer</h3><div class="timer" id="tmr">${String(c.boil).padStart(2,'0')}:00</div><div class="row" style="margin:10px 0"><button class="pri" onclick="SH.timer('start')" id="tbtn">Start</button><button onclick="SH.timer('reset')">Zurücksetzen</button></div><div id="tnext" class="small"></div></div>
      ${measCard(b,['mashPh','preVol','preP','postP','postVol','og','topUp','fermVol'])}</div></div>`;
     afterFns.push(()=>tickTimer());
   } else if(tab==='ferm'){
@@ -849,7 +849,7 @@ function vAssist(){bindCtx=null;const eqs=Object.entries(S.equipment);if(!assist
 
 // ---------- Mehr & Mitglieder ----------
 function vMore(){bindCtx=null;const sb=!!(db&&db.signOut);
-  const T=[['#zutaten','Zutaten','Malze, Hopfen, Hefen und eigene Zutaten nachschlagen'],['#profile','Profile und Anlagen','Brauanlage, Maisch-, Gär- und Wasserprofile, Bierstile'],['#werkzeuge','Werkzeuge','Rechner für Alkohol, Refraktometer, Karbonisierung und mehr'],['#daten','Daten und Sicherung','Sicherung, Import aus Brewfather, Standard-Brauwasser'],...(sb?[['#mitglieder','Mitglieder','Wer Zugang zu Sudhaus hat']]:[]),['#hilfe','Hilfe','Erste Schritte und alle Begriffe erklärt']];
+  const T=[['#steuerung','Steuerung (SmartPID)','Brauanlage live sehen und steuern, Rezepte an den SmartPID senden'],['#zutaten','Zutaten','Malze, Hopfen, Hefen und eigene Zutaten nachschlagen'],['#profile','Profile und Anlagen','Brauanlage, Maisch-, Gär- und Wasserprofile, Bierstile'],['#werkzeuge','Werkzeuge','Rechner für Alkohol, Refraktometer, Karbonisierung und mehr'],['#daten','Daten und Sicherung','Sicherung, Import aus Brewfather, Standard-Brauwasser'],...(sb?[['#mitglieder','Mitglieder','Wer Zugang zu Sudhaus hat']]:[]),['#hilfe','Hilfe','Erste Schritte und alle Begriffe erklärt']];
   return `<h1>Mehr</h1><div class="tiles" style="margin-top:16px">${T.map(([h,b,t])=>`<a href="${h}"><b>${b}</b><span class="small mute">${t}</span></a>`).join('')}</div>${sb?`<p class="small mute" style="margin-top:18px">Angemeldet als ${esc(db.user)} · <a href="#" onclick="SH.logout();return false">Abmelden</a></p>`:''}`}
 let MEM={list:null,me:null,err:''};
 async function loadMembers(){const sb=window.SB;if(!sb)return;const {data,error}=await sb.from('members').select('email,name,role,created_at').order('name');if(error){MEM.err=/members|relation|schema cache/.test(error.message)?'need-sql':error.message;MEM.list=[]}else{MEM.err='';MEM.list=data;MEM.me=data.find(m=>m.email===String(db.user).toLowerCase())||null}if(route==='mitglieder')render()}
@@ -952,7 +952,141 @@ function addReading(){const b=S.batches[param];const p=$('#rdP').value;if(p===''
 function delReading(i){const b=S.batches[param];b.readings.splice(i,1);save('batches',param);render()}
 function openBatchRecipe(){const b=S.batches[param];if(b.recipeId&&S.recipes[b.recipeId])go('r-'+b.recipeId);else toast('Originalrezept nicht mehr vorhanden')}
 
-window.SH={newRecipe,addRow,delRow,copyRecipe,brewRecipe,importXml,exportXml,del,setStatus,batchTab,addLog,addReading,delReading,openBatchRecipe,timer,deduct,addInv,setInv,newEq,tool,sub,render:()=>{const a=document.activeElement?.id;render();if(a){const e=document.getElementById(a);if(e){e.focus();const v=e.value;e.value='';e.value=v}}},ptab:k=>{sub.ptab=k;render()},newProf,copyProf,setProf,profStep,newStyle,setStyle,loadProf,saveProf,importMmum,exportAll,importFile,bfConvert,setNext:v=>{S.meta.nextBatch=num(v);saveMeta()},addIng,setIng,ingToInv,icat:k=>{sub.icat=k;render()},isearch:v=>{sub.iq=v;const t=$('#ingtbl');if(t)t.innerHTML=ingTable()},refreshList:()=>{const l=$('#rlist');if(!l)return;const tmp=document.createElement('div');tmp.innerHTML=recipeList();l.replaceWith(tmp.querySelector('#rlist'))},rtag:t=>{sub.tag=t;SH.refreshList()},saveVersion,restoreVersion,applySalts,openPicker,closePicker,pickAdd,setNf,memAdd,memRole,del2:memDel,reloadMembers:()=>{MEM.list=null;render()},rtab:k=>{sub.rtab=k;sub.rtabFor=param;render();scrollTo(0,0)},logout:()=>db&&db.signOut&&db.signOut(),scale,copyShop,makeFromAssist,assistSet,setDefWater:v=>{S.meta.defaultWater=v;saveMeta();toast('Standard-Brauwasser gespeichert')},eqApply:(k,v)=>{S.equipment[param][k]=+v;save('equipment',param);render();toast('In die Anlage übernommen')},eqKg:v=>{sub.eqkg=num(v);const x=$('#eqsum');if(x)x.innerHTML=eqSummary(S.equipment[param])},protocol};
+// ---------- SmartPID-Steuerung (CUBE/SPC1000, Modell biab) ----------
+const CT={st:'aus',err:'',ch:{mash:{},HLT:{}},ev:[],hist:[],rec:{},client:null,unlock:false,batch:null,lastRec:0,lastHist:0,paused:false,slot:1};
+const CT_DEF={serial:'03000100000082',ws:'wss://mypid.smartpid.com/mqtt',user:'',pass:''};
+function ctCfg(){try{return Object.assign({},CT_DEF,JSON.parse(localStorage.getItem('sudhaus.ctrl')||'{}'))}catch(e){return Object.assign({},CT_DEF)}}
+function ctSetCfg(k,v){const c=ctCfg();c[k]=String(v).trim();try{localStorage.setItem('sudhaus.ctrl',JSON.stringify(c))}catch(e){}}
+function ctSer(s){s=String(s).toUpperCase().replace(/[^0-9A-F]/g,'');if(s.length!==14)throw Error('Die Seriennummer braucht genau 14 Zeichen.');
+  const mv=[20,229,222,4,175,110,48],hv=[5,0,2,1,4,6,3];const rev=e=>{let t=0;for(let n=0;n<8;n++)t=t<<1|(e>>n&1);return t};
+  const n=mv.map((x,i)=>rev(parseInt(s.slice(i*2,i*2+2),16))^x);return hv.map(i=>n[i].toString(16).padStart(2,'0')).join('')}
+const ctRoot=()=>'smartpid/homebrewing/'+ctSer(ctCfg().serial);
+let mqttLoading=null;
+function loadMqtt(){if(window.mqtt)return Promise.resolve();if(mqttLoading)return mqttLoading;
+  mqttLoading=new Promise((ok,no)=>{const s=document.createElement('script');s.src='https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js';s.onload=()=>window.mqtt?ok():no(Error('mqtt fehlt'));s.onerror=()=>{mqttLoading=null;no(Error('Laden fehlgeschlagen'))};document.head.append(s)});return mqttLoading}
+async function ctConnect(){const c=ctCfg();
+  if(!c.user||!c.pass){CT.err='Bitte zuerst Benutzer und Passwort eintragen (siehe Einrichtung).';render();return}
+  try{ctSer(c.serial)}catch(e){CT.err=e.message;render();return}
+  CT.st='verbinde';CT.err='';render();
+  try{await loadMqtt()}catch(e){CT.st='aus';CT.err='Die Verbindungs-Bibliothek konnte nicht geladen werden. Internet prüfen.';render();return}
+  ctDisconnect(true);
+  let cl;try{cl=window.mqtt.connect(c.ws,{username:c.user,password:c.pass,clientId:'sudhaus-'+Math.random().toString(16).slice(2,10),reconnectPeriod:5000,connectTimeout:12000,clean:true,protocolVersion:4})}
+  catch(e){CT.st='aus';CT.err='Verbindung nicht möglich: '+e.message;render();return}
+  CT.client=cl;
+  cl.on('connect',()=>{if(CT.client!==cl)return;CT.st='verbunden';CT.err='';cl.subscribe(ctRoot()+'/#',{qos:0});ctUpd()});
+  cl.on('reconnect',()=>{if(CT.client!==cl)return;CT.st='verbinde';ctUpd()});
+  cl.on('close',()=>{if(CT.client!==cl)return;if(CT.st!=='aus')CT.st='getrennt';ctUpd()});
+  cl.on('error',e=>{if(CT.client!==cl)return;const m=String(e&&e.message||e);CT.err=/auth|Not authorized|Bad user/i.test(m)?'Anmeldung beim SmartPID-Server abgelehnt: Benutzer oder Passwort prüfen.':'Fehler: '+m;ctUpd()});
+  cl.on('message',(t,m)=>ctMsg(t,m))}
+function ctDisconnect(silent){const cl=CT.client;CT.client=null;if(cl)try{cl.end(true)}catch(e){}CT.st='aus';if(!silent)ctUpd()}
+function ctMsg(topic,buf){const root=ctRoot();if(!topic.startsWith(root+'/'))return;const sfx=topic.slice(root.length+1);let d;const txt=new TextDecoder().decode(buf);try{d=JSON.parse(txt)}catch(e){d={raw:txt}}
+  const now=Date.now();
+  if(sfx==='dynamic/mash'||sfx==='dynamic/HLT'){const k=sfx.slice(8);CT.ch[k]=Object.assign({},CT.ch[k],d,{at:now});
+    if(now-CT.lastHist>4000){CT.lastHist=now;CT.hist.push({t:now,m:num(CT.ch.mash.temp)||null,ms:num(CT.ch.mash.SP)||null,h:num(CT.ch.HLT.temp)||null});if(CT.hist.length>3000)CT.hist.splice(0,CT.hist.length-3000)}
+    ctRecord(now)}
+  else if(sfx.startsWith('events/')){const e=String(d.event??d.raw??'');CT.ev.unshift({t:now,e,src:sfx.slice(7)});CT.ev=CT.ev.slice(0,80);
+    if(/pause$/.test(e))CT.paused=true;if(/resume$/.test(e)||e==='start'||e==='stop')CT.paused=false;
+    const b=CT.batch&&S.batches[CT.batch];if(b){(b.ctrlEv=b.ctrlEv||[]).push({t:new Date(now).toISOString(),e});if(b.ctrlEv.length>400)b.ctrlEv.shift();save('batches',CT.batch)}}
+  else if(/^recipes\/\d+$/.test(sfx)){CT.rec[sfx.slice(8)]=d}
+  ctUpd()}
+function ctRecord(now){const b=CT.batch&&S.batches[CT.batch];if(!b||now-CT.lastRec<60000)return;CT.lastRec=now;
+  (b.ctrlLog=b.ctrlLog||[]).push({t:new Date(now).toISOString(),m:num(CT.ch.mash.temp)||null,ms:num(CT.ch.mash.SP)||null,h:num(CT.ch.HLT.temp)||null,p:num(CT.ch.mash.pwm??CT.ch.mash.heater)});
+  if(b.ctrlLog.length>1500)b.ctrlLog.shift();save('batches',CT.batch)}
+let ctT=0;function ctUpd(){if(route!=='steuerung')return;clearTimeout(ctT);ctT=setTimeout(()=>{const l=$('#ctlive');if(l)l.innerHTML=ctLive();const s=$('#ctstat');if(s)s.innerHTML=ctStat()},150)}
+function ctStat(){const m={aus:['Nicht verbunden',''],verbinde:['Verbinde…',''],verbunden:['Verbunden','g'],getrennt:['Verbindung unterbrochen – versuche neu…','']}[CT.st]||[CT.st,''];
+  const seen=Math.max(num(CT.ch.mash.at),num(CT.ch.HLT.at));
+  return `<span class="pill ${m[1]}">${m[0]}</span>${CT.st==='verbunden'?(seen?` <span class="small mute">Letzte Meldung vom Gerät: ${new Date(seen).toLocaleTimeString('de-AT')}</span>`:' <span class="small mute">Warte auf Daten vom SmartPID… (Gerät eingeschaltet und mit dem neuen Server verbunden?)</span>'):''}${CT.err?`<p class="small" style="color:var(--bad);margin:8px 0 0">${esc(CT.err)}</p>`:''}`}
+function ctChan(k,lbl,pid){const x=CT.ch[k]||{};const p=x.pwm??x.heater;const on=num(p)>0;
+  return `<div class="card"><h3>${lbl} <span class="sp"></span>${x.mode?`<span class="pill">${esc(x.mode)}</span>`:''}</h3>
+   <div class="row" style="align-items:baseline;gap:10px"><span style="font-size:44px;font-weight:700;line-height:1">${x.temp!=null?r(num(x.temp),1):'–'}<span style="font-size:20px"> °C</span></span><span class="mute">Soll ${x.SP!=null?r(num(x.SP),1)+' °C':'–'}</span></div>
+   <div class="kv small" style="margin-top:10px">${kv([['Heizung',p!=null?(pid?r(num(p),0)+' %':(on?'an':'aus')):'–'],['Regelung',pid?'PID':'Ein/Aus (Thermostat)'],...(x.countdown!=null?[['Restzeit',ctDur(x.countdown)]]:[]),...(x.countup!=null?[['Laufzeit',ctDur(x.countup)]]:[]),...(x.pump!=null?[['Pumpe',esc(String(x.pump))]]:[])])}</div></div>`}
+function ctDur(s){s=Math.max(0,Math.round(num(s)));const h=Math.floor(s/3600),m=Math.floor(s%3600/60),x=s%60;return (h?h+':'+String(m).padStart(2,'0'):m)+':'+String(x).padStart(2,'0')}
+function ctLive(){return `<div class="grid2">${ctChan('mash','Maische (Kanal 1)',true)}${ctChan('HLT','Nachguss / HLT (Kanal 2)',false)}</div>
+  ${CT.paused?'<p class="pill" style="margin-top:12px;background:var(--amberbg)">Pausiert</p>':''}
+  <div class="card" style="margin-top:18px"><h3>Verlauf</h3>${ctChart(CT.hist.map(p=>({t:p.t,m:p.m,ms:p.ms,h:p.h})))}</div>
+  <div class="card" style="margin-top:18px"><h3>Ereignisse</h3>${CT.ev.length?CT.ev.slice(0,15).map(e=>`<div class="small"><span class="mute">${new Date(e.t).toLocaleTimeString('de-AT')}</span> ${esc(ctEvTxt(e.e))}</div>`).join(''):'<p class="small mute">Noch keine.</p>'}</div>`}
+const CT_EV={start:'Gestartet',stop:'Gestoppt',pause:'Pause',resume:'Fortgesetzt','power-restored':'Strom wieder da','power-lost':'Stromausfall','sp-reached':'Sollwert erreicht','set-point-reached':'Sollwert erreicht','timer-expired':'Timer abgelaufen','water-added':'Wasser eingefüllt','malt-added':'Malz eingemaischt','malt-extracted':'Malz gezogen','iodine-test-ok':'Jodprobe ok','mash-in':'Einmaischen','boil-start':'Kochbeginn','boil-end':'Kochende','hop-addition':'Hopfengabe','whirlpool-start':'Whirlpool Start','whirlpool-stop':'Whirlpool Ende','cooling-temp-reached':'Kühltemperatur erreicht'};
+function ctEvTxt(e){e=String(e);const m=e.match(/^(CH[12]) (.+)$/);if(m)return m[1]+': '+(CT_EV[m[2]]||m[2]);return CT_EV[e]||e}
+function ctChart(pts){pts=(pts||[]).map(p=>Object.assign({},p,{t:typeof p.t==='string'?Date.parse(p.t):p.t})).filter(p=>p.t);if(pts.length<2)return '<p class="small mute">Noch zu wenige Messwerte.</p>';
+  const W=640,H=200,pl=34,pb=18,t0=pts[0].t,t1=pts.at(-1).t||t0+1;const vals=pts.flatMap(p=>[p.m,p.ms,p.h]).filter(v=>v!=null&&v>0);let lo=Math.floor(Math.min(...vals)/5)*5,hi=Math.ceil(Math.max(...vals)/5)*5;if(hi-lo<10)hi=lo+10;
+  const X=t=>pl+(t-t0)/(t1-t0||1)*(W-pl-6),Y=v=>6+(hi-v)/(hi-lo)*(H-pb-6);
+  const line=(k,col,dash)=>{const s=pts.filter(p=>p[k]!=null&&p[k]>0).map(p=>X(p.t).toFixed(1)+','+Y(p[k]).toFixed(1)).join(' ');return s?`<polyline points="${s}" fill="none" stroke="${col}" stroke-width="2" ${dash?'stroke-dasharray="5 4"':''}/>`:''};
+  const grid=[];for(let v=lo;v<=hi;v+=(hi-lo>30?10:5))grid.push(`<line x1="${pl}" x2="${W-6}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--line)"/><text x="${pl-4}" y="${Y(v)+4}" text-anchor="end" font-size="11" fill="currentColor" opacity=".6">${v}</text>`);
+  const mins=Math.round((t1-t0)/60000);
+  return `<svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto">${grid.join('')}${line('ms','var(--amber)',1)}${line('h','#4a8fd1')}${line('m','var(--amber)')}<text x="${W-6}" y="${H-3}" text-anchor="end" font-size="11" fill="currentColor" opacity=".6">${mins} min</text></svg>
+  <div class="small mute"><span style="color:var(--amber)">━</span> Maische · <span style="color:var(--amber)">╌</span> Soll Maische · <span style="color:#4a8fd1">━</span> Nachguss</div>`}
+function ctSend(sfx,payload,label){if(!CT.client||CT.st!=='verbunden'){toast('Nicht verbunden');return false}
+  if(!CT.unlock){toast('Zuerst „Schalten erlauben" einschalten');return false}
+  if(label&&!confirm(label+'\n\nJetzt an den SmartPID senden?'))return false;
+  CT.client.publish(ctRoot()+'/'+sfx,JSON.stringify(payload),{qos:1});CT.ev.unshift({t:Date.now(),e:'→ gesendet: '+(label||JSON.stringify(payload))});ctUpd();toast('Gesendet');return true}
+const ctv=id=>num($('#'+id)?.value);
+function ctCmd(k){
+  if(k==='msp'){const v=ctv('ct-msp');if(!(v>=0&&v<=100))return toast('Sollwert 0–100 °C');ctSend('commands',{'mash SP':v},'Maische-Sollwert '+v+' °C')}
+  else if(k==='hsp'){const v=ctv('ct-hsp');if(!(v>=0&&v<=100))return toast('Sollwert 0–100 °C');ctSend('commands',{'HLT SP':v},'Nachguss-Sollwert '+v+' °C')}
+  else if(k==='pwm'){const v=Math.round(ctv('ct-pwm'));ctSend('commands',{PWM:Math.max(0,Math.min(100,v))},'Heizleistung Maische '+v+' %')}
+  else if(k==='man'){const p={start:'manual'};const a=ctv('ct-msp'),b=ctv('ct-hsp'),cd=Math.round(ctv('ct-cd')*60);if(a>0)p['mash SP']=a;if(b>0)p['HLT SP']=b;if(cd>=20)p.countdown=cd;ctSend('commands',p,'Handbetrieb starten'+(a>0?' · Maische '+a+' °C':'')+(b>0?' · Nachguss '+b+' °C':'')+(cd>=20?' · Timer '+ctv('ct-cd')+' min':''))}
+  else if(k==='auto'){const n=Math.round(ctv('ct-slot'))||1,dl=Math.round(ctv('ct-delay'));const p={start:'auto',recipe:n};if(dl>0)p['start time']=Math.min(720,dl);ctSend('commands',p,'Automatik mit Rezeptplatz '+n+' starten'+(dl>0?' (in '+dl+' min)':''))}
+  else if(k==='stop')ctSend('commands',{stop:true},'STOPP – Programm beenden, Heizung aus')
+  else if(k==='pause')ctSend('commands',{pause:true},'Pause (Heizung hält an)')
+  else if(k==='resume')ctSend('commands',{resume:true},'Fortsetzen')
+  else if(k==='pumpon')ctSend('commands',{pump:'on'},'Pumpe ein')
+  else if(k==='pumpoff')ctSend('commands',{pump:'off'},'Pumpe aus')}
+// Rezept → SmartPID-Automatikprogramm
+const CT_ST=[['phytase','Phytase',25,55,0],['glucanase','Glucanase',35,50,0],['protease','Eiweißrast',45,60,0],['B-amylase','Maltoserast (β)',50,70,0],['A-amylase 1','Verzuckerung 1 (α)',60,75,0],['A-amylase 2','Verzuckerung 2 (α)',60,76,1],['mash out','Abmaischen',74,80,1]];
+function ctPlan(rc){const c=calc(rc,S.equipment[rc.equipment]||EQ_DEF);const steps=(rc.mash||[]).filter(m=>num(m.temp)>0);const out=[];const warn=[];let si=-1;
+  steps.forEach(m=>{const t=num(m.temp);let j=-1;for(let i=si+1;i<CT_ST.length;i++){if(t>=CT_ST[i][2]&&t<=CT_ST[i][3]){j=i;break}}
+    if(j<0){warn.push(`Rast „${m.name}" (${t} °C) passt in keinen freien SmartPID-Schritt und wird weggelassen.`);return}
+    out[j]={temp:t,time:Math.max(CT_ST[j][4],Math.min(120,Math.round(num(m.min)))),name:m.name};si=j});
+  let prev=0;CT_ST.forEach((s,i)=>{if(out[i]&&out[i].time>0)prev=out[i].temp;else if(s[4]>0){const t=Math.min(s[3],Math.max(prev+1,i===6?78:s[2]));out[i]={temp:t,time:1,name:'(Pflichtschritt 1 min)',fill:true};prev=t}});
+  CT_ST.forEach((s,i)=>{if(i<6&&out[i]&&out[i+1]&&out[i].time>0&&out[i+1].time>0&&out[i+1].temp<=out[i].temp)warn.push(`„${s[1]}" und „${CT_ST[i+1][1]}" haben steigende Temperaturen nötig – bitte Rasten prüfen.`)});
+  const first=CT_ST.findIndex((s,i)=>out[i]&&out[i].time>0);const mashIn=Math.round(Math.min(80,Math.max(20,num(c.strike)||(first>=0?out[first].temp:65)))*10)/10;
+  const boil=Math.min(180,Math.max(30,Math.round(num(rc.boilTime)||60)));
+  const ht=[...new Set((rc.hops||[]).filter(h=>(h.use||'Kochen')==='Kochen').map(h=>Math.min(boil,Math.max(0,Math.round(num(h.time))))))].sort((a,b)=>b-a);
+  if(ht.length>10)warn.push('Mehr als 10 Hopfenzeitpunkte – nur die ersten 10 werden übertragen.');const hops=ht.slice(0,10);
+  const data={'mash in temp':mashIn};CT_ST.forEach((s,i)=>{const o=out[i];data[s[0]+' temp']=o?o.temp:Math.min(s[3],Math.max(s[2],prev));data[s[0]+' time']=o?o.time:0});
+  data['boil time']=boil;data['hop additions']=hops.length;for(let i=1;i<=10;i++)data['hop '+i+' time']=i<=hops.length?hops[i-1]:0;
+  return {data,out,warn,mashIn,boil,hops}}
+function ctSendRecipe(){const rid=$('#ct-rc')?.value;const rc=rid&&(S.recipes[rid]||S.batches[rid]?.recipe);if(!rc)return toast('Rezept wählen');const n=Math.round(ctv('ct-rslot'))||1;const P=ctPlan(rc);
+  ctSend('recipes/update/'+n,P.data,`Rezept „${rc.name}" auf Rezeptplatz ${n} speichern`)}
+function ctPlanHtml(){const rid=sub.ctrc;const rc=rid&&(S.recipes[rid]||S.batches[rid]?.recipe);if(!rc)return '<p class="small mute">Rezept wählen, dann siehst du hier, was übertragen wird.</p>';const P=ctPlan(rc);
+  return `<table class="it" style="min-width:0;margin-top:8px"><tr><th>Schritt</th><th class="n">°C</th><th class="n">min</th></tr><tr><td>Einmaischen</td><td class="n">${P.mashIn}</td><td></td></tr>${CT_ST.map((s,i)=>P.out[i]&&P.out[i].time>0?`<tr><td>${s[1]}${P.out[i].fill?' <span class="small mute">(Pflicht, 1 min)</span>':' <span class="small mute">· '+esc(P.out[i].name||'')+'</span>'}</td><td class="n">${P.out[i].temp}</td><td class="n">${P.out[i].time}</td></tr>`:'').join('')}<tr><td>Kochen</td><td></td><td class="n">${P.boil}</td></tr><tr><td>Hopfengaben</td><td colspan="2" class="n">${P.hops.length?P.hops.map(t=>t+' min').join(', '):'keine'}</td></tr></table>
+  ${P.warn.map(w=>`<p class="small" style="color:var(--bad);margin:6px 0 0">${esc(w)}</p>`).join('')}`}
+function vCtrl(){bindCtx=null;const c=ctCfg();const conn=CT.st!=='aus';
+  const active=Object.entries(S.batches).filter(([,b])=>!['done','arch'].includes(b.status)).sort((a,b)=>String(b[1].date||'').localeCompare(String(a[1].date||'')));
+  const rcs=[...active.map(([id,b])=>[id,'Sud: '+(b.recipe?.name||'Sud')]),...Object.entries(S.recipes).sort((a,b)=>(a[1].name||'').localeCompare(b[1].name||'')).map(([id,x])=>[id,x.name])];
+  if(!sub.ctrc&&CT.batch&&S.batches[CT.batch])sub.ctrc=CT.batch;
+  const dis=CT.unlock&&CT.st==='verbunden'?'':'disabled';
+  return `<div class="row"><h1>Steuerung</h1><span class="sp"></span>${conn?'<button onclick="SH.ctDisconnect()">Trennen</button>':'<button class="pri" onclick="SH.ctConnect()">Verbinden</button>'}</div>
+  <p class="small mute" style="margin:6px 0 0">SmartPID „Brewtower" (CUBE/SPC1000) live: Temperaturen sehen, Sollwerte setzen, Programme starten, Rezepte übertragen.</p>
+  <div id="ctstat" style="margin:12px 0">${ctStat()}</div>
+  <div class="card" style="margin-bottom:18px"><div class="row" style="gap:16px;flex-wrap:wrap"><label class="row" style="gap:8px;margin:0;font-weight:600"><input type="checkbox" ${CT.unlock?'checked':''} onchange="SH.ctUnlock(this.checked)" style="width:auto"> Schalten erlauben</label><span class="small mute" style="flex:1;min-width:200px">Aus = nur anschauen. Jeder Befehl wird vor dem Senden noch einmal bestätigt.</span>
+   <label class="row" style="gap:8px;margin:0">Verlauf speichern in <select onchange="SH.ctBatch(this.value)" style="width:auto"><option value="">– keinem Sud –</option>${active.map(([id,b])=>`<option value="${id}"${CT.batch===id?' selected':''}>${esc((b.no?'#'+b.no+' ':'')+(b.recipe?.name||'Sud'))}</option>`).join('')}</select></label></div></div>
+  <div id="ctlive">${ctLive()}</div>
+  <div class="grid2" style="margin-top:18px">
+   <div class="card"><h3>Handbetrieb</h3>
+    <div class="grid2" style="gap:10px">${field('Maische-Soll °C',`<input id="ct-msp" type="number" step="0.5" inputmode="decimal" value="${CT.ch.mash.SP??67}">`)}<div style="align-self:end"><button ${dis} onclick="SH.ctCmd('msp')">Setzen</button></div>
+    ${field('Nachguss-Soll °C',`<input id="ct-hsp" type="number" step="0.5" inputmode="decimal" value="${CT.ch.HLT.SP??78}">`)}<div style="align-self:end"><button ${dis} onclick="SH.ctCmd('hsp')">Setzen</button></div>
+    ${field('Heizleistung Maische %','<input id="ct-pwm" type="range" min="0" max="100" step="5" value="'+(num(CT.ch.mash.pwm??CT.ch.mash.heater)||100)+'" oninput="this.nextElementSibling.textContent=this.value+\' %\'"><span class="small">'+(num(CT.ch.mash.pwm??CT.ch.mash.heater)||100)+' %</span>','pwm')}<div style="align-self:end"><button ${dis} onclick="SH.ctCmd('pwm')">Setzen</button></div>
+    ${field('Timer (min, optional)',`<input id="ct-cd" type="number" step="1" inputmode="numeric" placeholder="z. B. 60">`)}</div>
+    <div class="row" style="margin-top:12px;flex-wrap:wrap"><button class="pri" ${dis} onclick="SH.ctCmd('man')">Handbetrieb starten</button><button ${dis} onclick="SH.ctCmd('pumpon')">Pumpe an</button><button ${dis} onclick="SH.ctCmd('pumpoff')">Pumpe aus</button></div></div>
+   <div class="card"><h3>Programm</h3>
+    <div class="row" style="flex-wrap:wrap"><button ${dis} onclick="SH.ctCmd('pause')">Pause</button><button ${dis} onclick="SH.ctCmd('resume')">Fortsetzen</button><button ${dis} onclick="SH.ctCmd('stop')" style="border-color:var(--bad);color:var(--bad)">Stopp</button></div>
+    <p class="small mute">Pause und Fortsetzen gelten für das ganze Gerät, also beide Kanäle.</p>
+    <div class="grid2" style="gap:10px;margin-top:8px">${field('Rezeptplatz am SmartPID',`<select id="ct-slot">${[1,2,3,4,5,6,7,8,9,10].map(n=>`<option>${n}</option>`).join('')}</select>`)}${field('Startverzögerung (min)',`<input id="ct-delay" type="number" min="0" max="720" step="1" value="0">`)}</div>
+    <div class="row" style="margin-top:12px"><button class="pri" ${dis} onclick="SH.ctCmd('auto')">Automatik starten</button></div></div></div>
+  <div class="card" style="margin-top:18px"><h3>Rezept an den SmartPID senden</h3><p class="small mute" style="margin:0 0 8px">Sudhaus übersetzt die Rasten, Kochzeit und Hopfengaben in das Automatik-Programm des SmartPID und speichert es auf einem Rezeptplatz (1–10).</p>
+   <div class="grid2" style="gap:10px">${field('Rezept oder Sud',`<select id="ct-rc" onchange="SH.ctRc(this.value)"><option value="">– wählen –</option>${rcs.map(([id,n])=>`<option value="${id}"${sub.ctrc===id?' selected':''}>${esc(n)}</option>`).join('')}</select>`)}${field('Rezeptplatz',`<select id="ct-rslot">${[1,2,3,4,5,6,7,8,9,10].map(n=>`<option>${n}</option>`).join('')}</select>`)}</div>
+   <div id="ctplan">${ctPlanHtml()}</div><div class="row" style="margin-top:12px"><button class="pri" ${dis} onclick="SH.ctSendRecipe()">Rezept übertragen</button></div></div>
+  <details class="card" style="margin-top:18px" ${c.user?'':'open'}><summary><b>Einrichtung</b></summary>
+   <ol class="small" style="padding-left:18px"><li>Der SmartPID muss mit dem neuen Server verbunden sein (IP 146.190.205.6, Port 1883). In mybrew steht er dann auf „online".</li>
+   <li>Bei mybrew anmelden, dann im selben Browser die Adresse <a href="https://mybrew.smartpid.com/api/mqtt/credentials" target="_blank" rel="noopener">mybrew.smartpid.com/api/mqtt/credentials</a> öffnen. Unter <b>„web"</b> stehen <b>username</b> und <b>password</b> – diese hier eintragen.</li>
+   <li>Die Zugangsdaten bleiben nur auf diesem Gerät gespeichert, nicht in der gemeinsamen Datenbank.</li></ol>
+   <div class="grid2" style="gap:10px">${field('Seriennummer',`<input value="${esc(c.serial)}" onchange="SH.ctSetCfg('serial',this.value)">`)}${field('Server (WebSocket)',`<input value="${esc(c.ws)}" onchange="SH.ctSetCfg('ws',this.value)">`)}
+   ${field('Benutzer',`<input value="${esc(c.user)}" autocomplete="off" onchange="SH.ctSetCfg('user',this.value)" placeholder="w-…">`)}${field('Passwort',`<input type="password" value="${esc(c.pass)}" autocomplete="new-password" onchange="SH.ctSetCfg('pass',this.value)">`)}</div>
+   <p class="small mute">Hinweis: Diese Anbindung nutzt die nicht offiziell dokumentierte Schnittstelle von SmartPID. Ändert SmartPID sie, kann die Steuerung bis zu einem Update von Sudhaus ausfallen – das Gerät selbst lässt sich immer direkt bedienen.</p></details>`}
+Object.assign(GLOSS,{pwm:'Wie stark der Heizstab arbeitet: 100 % = Dauerleistung, 50 % = halbe Leistung. Nur der Maische-Kanal regelt mit PID; der Nachguss schaltet einfach ein und aus.'});
+
+window.SH={newRecipe,addRow,delRow,copyRecipe,brewRecipe,importXml,exportXml,del,setStatus,batchTab,addLog,addReading,delReading,openBatchRecipe,timer,deduct,addInv,setInv,newEq,tool,sub,render:()=>{const a=document.activeElement?.id;render();if(a){const e=document.getElementById(a);if(e){e.focus();const v=e.value;e.value='';e.value=v}}},ptab:k=>{sub.ptab=k;render()},newProf,copyProf,setProf,profStep,newStyle,setStyle,loadProf,saveProf,importMmum,exportAll,importFile,bfConvert,setNext:v=>{S.meta.nextBatch=num(v);saveMeta()},addIng,setIng,ingToInv,icat:k=>{sub.icat=k;render()},isearch:v=>{sub.iq=v;const t=$('#ingtbl');if(t)t.innerHTML=ingTable()},refreshList:()=>{const l=$('#rlist');if(!l)return;const tmp=document.createElement('div');tmp.innerHTML=recipeList();l.replaceWith(tmp.querySelector('#rlist'))},rtag:t=>{sub.tag=t;SH.refreshList()},saveVersion,restoreVersion,applySalts,openPicker,closePicker,pickAdd,setNf,memAdd,memRole,del2:memDel,reloadMembers:()=>{MEM.list=null;render()},rtab:k=>{sub.rtab=k;sub.rtabFor=param;render();scrollTo(0,0)},logout:()=>db&&db.signOut&&db.signOut(),scale,copyShop,makeFromAssist,assistSet,setDefWater:v=>{S.meta.defaultWater=v;saveMeta();toast('Standard-Brauwasser gespeichert')},eqApply:(k,v)=>{S.equipment[param][k]=+v;save('equipment',param);render();toast('In die Anlage übernommen')},eqKg:v=>{sub.eqkg=num(v);const x=$('#eqsum');if(x)x.innerHTML=eqSummary(S.equipment[param])},protocol,ctConnect,ctDisconnect:()=>{ctDisconnect();render()},ctCmd,ctSendRecipe,ctSetCfg,ctUnlock:v=>{CT.unlock=!!v;render()},ctBatch:v=>{CT.batch=v||null;CT.lastRec=0;if(v)toast('Temperaturverlauf wird im Sud gespeichert')},ctRc:v=>{sub.ctrc=v;const x=$('#ctplan');if(x)x.innerHTML=ctPlanHtml()}};
 
 // ---------- boot ----------
 function canRerender(){const a=document.activeElement;if(dirty.size)return false;return !(a&&$('#app').contains(a)&&/INPUT|TEXTAREA|SELECT/.test(a.tagName))}
