@@ -41,6 +41,12 @@ Sudhaus läuft als Webseite auf **GitHub Pages**. Die Daten (Rezepte, Sude, Lage
 
 Fertig. Am Handy die Adresse öffnen und über das Browser-Menü **Zum Home-Bildschirm** hinzufügen.
 
+## Mitglieder verwalten (in der App)
+1. Einmalig: In Supabase **SQL Editor** → **New query** → den Inhalt von `mitglieder.sql` einfügen → **Run**. Wer bei Supabase schon ein Konto hat, wird übernommen; das zuerst angelegte Konto bekommt die Rolle **Verwaltung**.
+2. In Supabase **Authentication** → **Sign In / Providers**: **Allow new users to sign up** wieder **einschalten**. Fremde können trotzdem kein Konto anlegen: Nur freigeschaltete E-Mail-Adressen werden angenommen.
+3. Ab jetzt in Sudhaus: **Mehr** → **Mitglieder** → E-Mail und Name eintragen → **Freischalten**.
+4. Das neue Mitglied öffnet Sudhaus, klickt **„Neu hier? Konto anlegen“**, wählt ein Passwort und bestätigt die E-Mail von Supabase.
+
 ## Gut zu wissen
 - **Pause im Gratis-Tarif:** Supabase pausiert kostenlose Projekte nach längerer Zeit ohne Nutzung. Dann im Supabase-Dashboard auf **Restore** klicken; die Daten bleiben erhalten.
 - **Sicherung:** Regelmäßig unter **Daten** eine Sicherung herunterladen.
