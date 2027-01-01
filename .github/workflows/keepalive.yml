@@ -1,11 +1,11 @@
 # Edelhelfer Sudhaus – hält die kostenlose Supabase-Datenbank wach.
 # Supabase pausiert Gratis-Projekte nach 7 Tagen ohne Nutzung.
-# Diese Aktion fragt die Datenbank alle 3 Tage einmal kurz an.
+# Diese Aktion fragt die Datenbank einmal täglich kurz an.
 # Sie liest die Adresse und den öffentlichen Schlüssel aus config.js – es ist kein Geheimnis nötig.
 name: Datenbank wach halten
 on:
   schedule:
-    - cron: '23 5 */3 * *'
+    - cron: '23 5 * * *'
   workflow_dispatch:
 jobs:
   ping:
@@ -17,6 +17,6 @@ jobs:
           URL=$(grep -oE 'https://[a-z0-9-]+\.supabase\.co' config.js | head -1)
           KEY=$(grep -oE "anonKey[\"']?[[:space:]]*:[[:space:]]*[\"'][^\"']+" config.js | sed -E "s/.*[\"']//")
           if [ -z "$URL" ] || [ -z "$KEY" ]; then echo "config.js unvollständig"; exit 1; fi
-          code=$(curl -s -o /dev/null -w '%{http_code}' "$URL/rest/v1/docs?select=id&limit=1" -H "apikey: $KEY" -H "Authorization: Bearer $KEY")
+          code=$(curl -s --retry 3 --retry-all-errors -o /dev/null -w '%{http_code}' "$URL/rest/v1/docs?select=id&limit=1" -H "apikey: $KEY" -H "Authorization: Bearer $KEY") || code=000
           echo "Antwort von Supabase: $code"
           if [ "$code" -ge 500 ] || [ "$code" = "000" ]; then echo "Datenbank antwortet nicht – ist das Projekt pausiert? In Supabase auf 'Restore project' klicken."; exit 1; fi
