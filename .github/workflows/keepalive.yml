@@ -1,11 +1,13 @@
 # Edelhelfer Sudhaus – hält die kostenlose Supabase-Datenbank wach.
 # Supabase pausiert Gratis-Projekte nach 7 Tagen ohne Nutzung.
-# Diese Aktion fragt die Datenbank einmal täglich kurz an.
+# Laut Supabase braucht es dafür einige Datenbank-Anfragen pro Tag; diese Aktion stellt alle 4 Stunden fünf.
+# Bei einer Störung schlägt nur der Lauf am Morgen (oder ein manueller) fehl – so kommt höchstens eine Mail pro Tag.
 # Sie liest die Adresse und den öffentlichen Schlüssel aus config.js – es ist kein Geheimnis nötig.
 name: Datenbank wach halten
 on:
   schedule:
     - cron: '23 5 * * *'
+    - cron: '23 1,9,13,17,21 * * *'
   workflow_dispatch:
 jobs:
   ping:
@@ -13,10 +15,20 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Supabase anfragen
+        env:
+          ZEITPLAN: ${{ github.event.schedule }}
         run: |
           URL=$(grep -oE 'https://[a-z0-9-]+\.supabase\.co' config.js | head -1)
           KEY=$(grep -oE "anonKey[\"']?[[:space:]]*:[[:space:]]*[\"'][^\"']+" config.js | sed -E "s/.*[\"']//")
           if [ -z "$URL" ] || [ -z "$KEY" ]; then echo "config.js unvollständig"; exit 1; fi
-          code=$(curl -s --retry 3 --retry-all-errors -o /dev/null -w '%{http_code}' "$URL/rest/v1/docs?select=id&limit=1" -H "apikey: $KEY" -H "Authorization: Bearer $KEY") || code=000
-          echo "Antwort von Supabase: $code"
-          if [ "$code" -ge 500 ] || [ "$code" = "000" ]; then echo "Datenbank antwortet nicht – ist das Projekt pausiert? In Supabase auf 'Restore project' klicken."; exit 1; fi
+          for i in 1 2 3 4 5; do
+            code=$(curl -s --max-time 30 --retry 3 --retry-all-errors -o antwort.txt -w '%{http_code}' "$URL/rest/v1/docs?select=id&limit=1&offset=$i" -H "apikey: $KEY" -H "Authorization: Bearer $KEY") || code=000
+            echo "Antwort von Supabase ($i/5): $code"
+            if [ "$code" -ge 500 ] || [ "$code" = "000" ]; then
+              echo "::warning::Datenbank antwortet nicht – ist das Projekt pausiert? In Supabase auf 'Restore project' klicken."
+              if [ -z "$ZEITPLAN" ] || [ "$ZEITPLAN" = "23 5 * * *" ]; then exit 1; fi
+              exit 0
+            fi
+            if [ "$code" -ge 400 ]; then echo "Abgelehnt: $(head -c 300 antwort.txt)"; echo "::error::Supabase hat die Anfrage abgelehnt ($code) – sie zählt dann vermutlich nicht als Nutzung."; exit 1; fi
+            sleep 2
+          done
